@@ -272,6 +272,16 @@ for i, (k, en, ko, title, _o, em, _p, _n) in enumerate([x for x in ppl if x[0].s
                    'invite_sent_to': em, 'invite_sent_at': '2026-10-01T00:00:00Z', 'notes': None, 'sort': i, 'source': 'demo'})
 roster.append({'id': 'ro9', 'org_id': ORG, 'name_en': 'Seo Yu-na', 'name_ko': '서유나', 'team': 'Site', 'title_en': 'Field Engineer', 'title_ko': None,
                'email': None, 'employed': True, 'needs_access': False, 'access_role': None, 'invite_sent_to': None, 'invite_sent_at': None, 'notes': None, 'sort': 9, 'source': 'demo'})
+# Departments and rank ladder (v1.14): the roster points at them by id; team stays the English name.
+departments = [{'id': 'dp1', 'org_id': ORG, 'name_en': 'Project office', 'name_ko': '공무팀', 'sort': 10},
+               {'id': 'dp2', 'org_id': ORG, 'name_en': 'Site', 'name_ko': '현장팀', 'sort': 20}]
+ranks = [{'id': 'rk1', 'org_id': ORG, 'name_en': 'General Manager', 'name_ko': '부장', 'sort': 10},
+         {'id': 'rk2', 'org_id': ORG, 'name_en': 'Manager', 'name_ko': '과장', 'sort': 20},
+         {'id': 'rk3', 'org_id': ORG, 'name_en': 'Assistant Manager', 'name_ko': '대리', 'sort': 30},
+         {'id': 'rk4', 'org_id': ORG, 'name_en': 'Staff', 'name_ko': '사원', 'sort': 40}]
+for r in roster:
+    r['department_id'] = 'dp1' if r['team'] == 'Project office' else 'dp2'
+    r['rank_id'] = {'ro1': 'rk1', 'ro2': 'rk2', 'ro3': 'rk2', 'ro4': 'rk3', 'ro9': 'rk4'}.get(r['id'], 'rk3')
 profiles = [{'user_id': 'demo-visitor', 'org_id': ORG, 'email': 'visitor@demo.example', 'name': 'Demo visitor', 'role': 'admin', 'status': 'approved',
              'requested_note': None, 'lang': None, 'created_at': '2026-11-01T00:00:00Z'}]
 profiles += [{'user_id': f'u{i}', 'org_id': ORG, 'email': r['email'], 'name': f"{r['name_en']} ({r['name_ko']})", 'role': r['access_role'],
@@ -340,7 +350,7 @@ data = {
   'projects': projects, 'weeks': weeks, 'items': items, 'snapshots': snaps, 'records': records, 'war_photo_sets': photo_sets,
   'contact_orgs': contact_orgs, 'contacts': contacts, 'contacts_private': contacts_private, 'contact_assignments': asg,
   'submittal_lines': submittal_lines, 'submittal_notes': submittal_notes,
-  'roster': roster, 'profiles': profiles, 'questions': [], 'snapshots_internal': [],
+  'roster': roster, 'departments': departments, 'ranks': ranks, 'profiles': profiles, 'questions': [], 'snapshots_internal': [],
 }
 out = os.path.join(os.path.dirname(__file__), '..', 'assets', 'demo', 'data.json')
 with open(out, 'w', encoding='utf-8') as f: json.dump(data, f, ensure_ascii=False, separators=(',', ':'))

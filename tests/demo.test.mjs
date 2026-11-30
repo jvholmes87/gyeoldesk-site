@@ -30,3 +30,15 @@ test('dates move by whole weeks, weekday labels stay right', () => {
 test('only bundled demo illustrations can be loaded as photos', async () => {
   await assert.rejects(() => demoPhoto('1AbCdEfGhIjKlMnOpQrStUvWxYz'), (e) => e.status === 404);
 });
+test('org chart follows the department list and rank ladder (v1.14)', async () => {
+  const rows = await (await demoFetch(`${SB}/rest/v1/rpc/org_chart`, { method: 'POST' })).json();
+  assert.deepEqual([...new Set(rows.map((r) => r.team_ko))], ['공무팀', '현장팀']);
+  for (const team of ['Project office', 'Site']) {
+    const ranks = rows.filter((r) => r.team === team).map((r) => r.rank_sort ?? 1e9);
+    assert.deepEqual(ranks, [...ranks].sort((a, b) => a - b), `${team} is in rank order`);
+  }
+  const d = await (await demoFetch(`${SB}/rest/v1/departments?select=id,name_en,name_ko,sort&org_id=eq.demo-org&order=sort.asc`)).json();
+  assert.deepEqual(d.map((x) => x.name_en), ['Project office', 'Site']);
+  const w = await demoFetch(`${SB}/rest/v1/departments`, { method: 'POST' });
+  assert.equal(w.status, 400, 'department writes are refused in the demo');
+});

@@ -32,3 +32,8 @@ test('org chart reads are allowed on preview; access decisions stay locked', () 
   assert.equal(isLiveWrite(`${B}/org_chart`, 'POST'), false);
   assert.equal(isLiveWrite(`${B}/decide_access`, 'POST'), true);
 });
+test('department and rank changes are locked on preview (v1.14)', () => {
+  const T = 'https://wltuwsplrkrsfthkthxc.supabase.co/rest/v1';
+  for (const [u, m] of [[`${T}/departments`, 'POST'], [`${T}/departments?id=eq.x`, 'PATCH'], [`${T}/ranks?id=eq.x`, 'DELETE']]) assert.equal(isLiveWrite(u, m), true, `${m} ${u}`);
+  assert.equal(isLiveWrite(`${T}/departments?select=*`, 'GET'), false);
+});

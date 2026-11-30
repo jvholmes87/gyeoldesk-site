@@ -4,6 +4,22 @@ Versions follow the Forkline scheme: `vX.Y`. The full list (v1.0 MVP on 1 NOV th
 The 20 NOV preview-lock release (e3e40f7) was not given a number.
 Every entry records the feedback from real users that shaped it (standing rule, 3 NOV 2026).
 
+## v1.14: Departments and rank ladder (30 NOV 2026)
+
+**Feedback behind it**
+- Jason, 30 NOV 14:49 KST: Ok-Hee can update names, contacts and titles, but "we need to figure out maybe for each company allowing them to input their departments and rank them."
+- Jason's answers, 30 NOV: people inside a department are ordered by a rank ladder the company sets; admins and managers edit the lists. Approved on the desk 30 NOV 15:07 KST (Start).
+- Before this, a department was free text on each person (one typo made a new department), the order of departments followed the people in them, and department names were English only.
+
+**What changed**
+- New page **Departments & ranks** (부서·직급) in the ☰ menu for admins and managers: Korean and English names, move up or down, add, remove. A department or rank with people in it cannot be removed; the page shows how many people are in each.
+- Users & access: department and rank are dropdowns from those lists; the staff list is grouped by department and ordered by rank. Job title stays free text.
+- Org chart: departments in the company's order with their Korean names on the Korean page; people in rank order; the position line shows rank and title.
+- Database migration 0024 (gyeoldesk PR #25) creates the lists from today's department names in today's order, so nothing moved. Ranks start empty.
+- Demo company: two departments and a four-step rank ladder.
+
+**Metadata:** meta description, og:description, structured data and the "In use now" list say the org chart follows the company's departments and ranks; GNC desk description (Korean and English) says "by department and rank". New page title: "Departments & ranks · <desk>".
+
 ## v1.13: Metadata covers team access and the org chart (30 NOV 2026)
 
 **Feedback behind it:** Jason, 30 NOV 14:39-14:40 KST: "Is the org chart meta data updated" / "Please update the meta data, this should always be done."
