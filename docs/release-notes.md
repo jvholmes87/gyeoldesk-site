@@ -4,6 +4,19 @@ Versions follow the Forkline scheme: `vX.Y`. The full list (v1.0 MVP on 1 NOV th
 The 20 NOV preview-lock release (e3e40f7) was not given a number.
 Every entry records the feedback from real users that shaped it (standing rule, 3 NOV 2026).
 
+## v1.11: Sign-in accepts the full 8-digit code (30 NOV 2026)
+
+**Feedback behind it:** Ok-Hee, 30 NOV 12:08 KST (KakaoTalk): "It says to enter 6 characters, but on the site, the email sent 8 characters." Auth logs 12:05-12:09 KST: three codes requested, three sign-ins refused as "expired or invalid", two code requests refused for coming too fast.
+
+**What was wrong**
+- Sign-in emails carry an 8-digit code, but the code box sent the form as soon as 6 digits were typed. A typed code was always cut short and refused. A pasted code worked, which is why it was missed.
+- The sign-in page said "6-digit code" (6자리 코드).
+- Asking for a new code cancels the previous one, and the page did not say so.
+
+**What changed**
+- The code box waits for all 8 digits before it sends, and refuses fewer than 8.
+- Korean and English text say 8 digits, and the code step says to use the newest email only, because a new code cancels the old one.
+
 ## v1.10: Page metadata covers Submittal status (24 NOV 2026)
 
 **Feedback behind it:** Jason, 24 NOV 17:14: "Make sure all of the pages meta data is updated correctly."
