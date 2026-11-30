@@ -12,6 +12,8 @@ Every change goes **preview first, then live**. The scripts enforce it.
 | 6 | Jason merges the release PR on GitHub | gyeoldesk.com goes live (GitHub Pages builds from main) |
 | 7 | `./deploy-live.sh --after-merge` | Checks main now holds exactly the tested files, then opens a sync PR (`sync/<commit>`) on each company desk repo (gnc.gyeoldesk.com, …). Jason merges it to publish |
 
+**Metadata goes with every release (Jason, 30 NOV 2026: "this should always be done").** When a release adds, renames or removes something people can use, update in the same branch: the meta description, og:description and JSON-LD description in `index.html`, the readable `seo` block ("In use now" list), and the `description` / `description_ko` of each file in `companies/`. Give any new page a name in `shell(...)` so it gets its own browser tab title. The release notes entry says what metadata changed, or "Metadata: no change needed" with the reason.
+
 Rules built into the scripts:
 - The preview must be a commit (no uncommitted changes), and index.html must be stamped.
 - `deploy-company.sh` is a dry run unless called with `--live` (normally only by `deploy-live.sh`).

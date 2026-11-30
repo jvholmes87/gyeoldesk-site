@@ -4,6 +4,18 @@ Versions follow the Forkline scheme: `vX.Y`. The full list (v1.0 MVP on 1 NOV th
 The 20 NOV preview-lock release (e3e40f7) was not given a number.
 Every entry records the feedback from real users that shaped it (standing rule, 3 NOV 2026).
 
+## v1.13: Metadata covers team access and the org chart (30 NOV 2026)
+
+**Feedback behind it:** Jason, 30 NOV 14:39-14:40 KST: "Is the org chart meta data updated" / "Please update the meta data, this should always be done."
+
+**What changed**
+- Search and link-preview text (meta description, og:description, structured data) and the readable "In use now" list name team access by role and the company org chart. Nothing there says who sees contact details.
+- GNC desk description (Korean and English) names team access and the org chart.
+- Every named page puts its name in the browser tab, for example "Org chart · GNC". Before this only Submittal status did.
+- DEPLOY.md: metadata is updated in the same branch as any release that adds, renames or removes something people use; each release notes entry says what metadata changed.
+
+**Metadata:** updated as above.
+
 ## v1.12: Manager access level (30 NOV 2026)
 
 **Feedback behind it**
