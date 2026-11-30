@@ -271,7 +271,7 @@ for i, (k, en, ko, title, _o, em, _p, _n) in enumerate([x for x in ppl if x[0].s
                    'title_en': title, 'title_ko': None, 'email': em, 'employed': True, 'needs_access': True, 'access_role': 'admin' if i == 1 else 'team',
                    'invite_sent_to': em, 'invite_sent_at': '2026-10-01T00:00:00Z', 'notes': None, 'sort': i, 'source': 'demo'})
 roster.append({'id': 'ro9', 'org_id': ORG, 'name_en': 'Seo Yu-na', 'name_ko': '서유나', 'team': 'Site', 'title_en': 'Field Engineer', 'title_ko': None,
-               'email': None, 'employed': True, 'needs_access': False, 'access_role': None, 'invite_sent_to': None, 'invite_sent_at': None, 'notes': None, 'sort': 9, 'source': 'demo'})
+               'email': None, 'employed': True, 'needs_access': False, 'access_role': 'team', 'invite_sent_to': None, 'invite_sent_at': None, 'notes': None, 'sort': 9, 'source': 'demo'})
 # Departments and rank ladder (v1.14): the roster points at them by id; team stays the English name.
 departments = [{'id': 'dp1', 'org_id': ORG, 'name_en': 'Project office', 'name_ko': '공무팀', 'sort': 10},
                {'id': 'dp2', 'org_id': ORG, 'name_en': 'Site', 'name_ko': '현장팀', 'sort': 20}]

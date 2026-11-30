@@ -4,3 +4,8 @@
 !.env.example
 !.env.sample
 !.env.template
+
+# Test tools (v1.16): installed by npm ci in CI, never committed
+node_modules/
+test-results/
+playwright-report/

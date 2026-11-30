@@ -5,7 +5,7 @@
 import { createClient } from './vendor/supabase.mjs';
 import { photoGallery, bindPhotoErrors, loadDrivePhotos } from './war-photos.mjs?v=3416f371';
 import { requestPhoto } from './photo-request.mjs?v=9238a66e';
-import { demoFetch, demoAuth, demoPhoto, demoPhotoLinks, DEMO_TEXT } from './demo.mjs?v=27dddf0c';
+import { demoFetch, demoAuth, demoPhoto, demoPhotoLinks, DEMO_TEXT } from './demo.mjs?v=fd89b659';
 import { ACCEPT as PHOTO_TYPES, checkInput as checkPhoto, toAvatarBlob, photoName } from './avatar.mjs?v=91571049';
 import { lockedFetch } from './preview-guard.mjs?v=be8ecbcf';
 import { summaryHtml, projectHtml, counts as subCounts, str as subStr, todayKst } from './submittals.mjs?v=7a5eeb18';
@@ -280,7 +280,7 @@ const isAdmin = () => state.profile?.status === 'approved' && state.profile?.rol
 // Manager (0023): runs Users & access for team and exec people and sees Contacts mobiles. Admins can do everything a manager can.
 const isManager = () => state.profile?.status === 'approved' && ['admin', 'manager'].includes(state.profile?.role);
 const grantable = () => isAdmin() ? ['team', 'exec', 'manager', 'admin'] : ['team', 'exec'];
-const roleLabel = (r) => t('role' + r[0].toUpperCase() + r.slice(1));
+const roleLabel = (r) => (r ? t('role' + r[0].toUpperCase() + r.slice(1)) : '');
 
 // ---------------------------------------------------------------- portal
 // Last field: true = in use now, false = shown with a "Coming soon" chip. Keep this list honest.
@@ -1293,7 +1293,7 @@ async function renderAccess() {
     : inviteSentTo(r) ? `<small class="inv">${esc(t('inviteOn', shortDate(r.invite_sent_at)))}</small>`
     : `<button type="button" class="linkbtn inv" data-invite="${r.id}">${esc(t('sendInvite'))}</button>`;
   // A manager can give team or exec only; an admin or manager row shows its role but stays locked for them.
-  const roleSel = (id, val, disabled) => { const opts = grantable().includes(val) ? grantable() : [...grantable(), val];
+  const roleSel = (id, val, disabled) => { const opts = !val || grantable().includes(val) ? grantable() : [...grantable(), val];
     return `<select data-f="access_role" data-id="${id}" ${disabled ? 'disabled' : ''} aria-label="${esc(t('role'))}">
       ${opts.map((r) => `<option value="${r}" ${val === r ? 'selected' : ''}>${esc(roleLabel(r))}</option>`).join('')}</select>`; };
   const locked = (r) => !isAdmin() && ['admin', 'manager'].includes(r.access_role);

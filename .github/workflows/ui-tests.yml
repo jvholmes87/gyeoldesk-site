@@ -1,0 +1,51 @@
+# UI tests (v1.16, approved on the desk 1 DEC 2026: "Approve plan, A").
+# Opens the demo company in a real browser at phone and desktop width, in Korean and English, and fails on a
+# script error or a serious or critical accessibility problem (axe-core, WCAG 2.1 A/AA). Screenshots and the
+# accessibility report are kept as a run artifact for 14 days. Demo data only: the tests never reach GNC records.
+# Runs on every push to a branch, so a feature branch is checked before it goes to preview.
+# Security: read-only token, no secrets, test tools pinned in package-lock.json, install scripts off, and
+# nothing from node_modules is ever served by gyeoldesk.com.
+name: UI tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ui:
+    name: Pages, accessibility and photo step (demo company)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install pinned test tools (no install scripts)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install the test browser (Chromium)
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Run UI tests
+        run: npx --no-install playwright test
+        env:
+          CI: 'true'
+      - name: Keep screenshots and the accessibility report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-screens-${{ github.sha }}
+          path: |
+            test-results/screens/
+            test-results/a11y/
+            test-results/results.json
+          retention-days: 14
+          if-no-files-found: ignore

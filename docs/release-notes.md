@@ -4,6 +4,22 @@ Versions follow the Forkline scheme: `vX.Y`. The full list (v1.0 MVP on 1 NOV th
 The 20 NOV preview-lock release (e3e40f7) was not given a number.
 Every entry records the feedback from real users that shaped it (standing rule, 3 NOV 2026).
 
+## v1.16: UI test gate in CI; muted text readable (1 DEC 2026)
+
+**Feedback behind it**
+- Jason, 1 DEC 04:52 KST, after reviewing the "free UI/UX studio" list: "make a plan to deploy all on preview and we write our own code to avoid cybersecurity risk." Plan approved on the desk 1 DEC 05:07 KST: "Approve plan, A" (Playwright and axe-core as pinned, CI-only test tools; everything else our own code).
+- This week nothing looked at a page before Jason did, and the phone photo step had never run in a browser.
+
+**What changed**
+- New GitHub Actions check **UI tests**: the demo company in Chromium at phone and desktop width, Korean and English, every page (home, WAR, a WAR project, contacts, submittals, org chart, Users & access, Departments & ranks, My profile, a coming-soon page, the public home page). It fails on a script error, a page that does not finish loading, or a serious or critical accessibility problem, and keeps full-page screenshots for 14 days. It also runs the My profile photo step in a real browser: a 3000 × 2000 photo becomes a 512 px square WebP under 300 KB, and a GIF is refused.
+- Found and fixed by the first run:
+  - Muted grey text (dates, notes, breadcrumbs, positions, footer) was below the WCAG AA contrast minimum on every page: 3.35:1 on the page background. It is now 4.98:1 (`--ink-3` #7A8796 → #5F6B78), slightly darker.
+  - The demo company's Users & access page stopped with a script error since v1.12 because one demo person had no role; the database never allows that, but the page now copes with a missing role and the demo person has one.
+  - The read-only note on My profile now uses the small grey note style.
+- Our own minimal static server for the tests (`tests/e2e/serve.mjs`); no other new code from outside.
+
+**Metadata:** no change needed. Nothing new for people to use; the contrast fix changes colour only.
+
 ## v1.15: My profile and profile photos (30 NOV 2026)
 
 **Feedback behind it**
