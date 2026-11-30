@@ -144,6 +144,9 @@ export async function demoFetch(input, init = {}) {
     const fn = p.split('/').pop();
     if (fn === 'org_directory') return json((await loadDb()).orgs);
     if (fn === 'set_my_lang') return json(null, 204);
+    // Org chart (v1.12): the demo visitor is an admin, so the chart shows contact details from the fictional roster.
+    if (fn === 'org_chart_level') return json('full');
+    if (fn === 'org_chart') return json((await loadDb()).roster.filter((r) => r.employed).map((r) => ({ team: r.team, title_en: r.title_en, title_ko: r.title_ko, name_en: r.name_en, name_ko: r.name_ko, sort: r.sort ?? null, email: r.email ?? null, phone: r.phone ?? null })));
     return refuse();
   }
   if (p.startsWith('/rest/v1/')) {

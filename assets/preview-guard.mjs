@@ -5,7 +5,7 @@
 // boundary (row-level security in the database is).
 
 // Database functions that only read, or only affect the signed-in person.
-export const ALLOWED_RPC = ['org_directory', 'set_my_lang', 'request_access'];
+export const ALLOWED_RPC = ['org_directory', 'set_my_lang', 'request_access', 'org_chart_level', 'org_chart'];
 export const LOCKED_MESSAGE = 'Preview: saving to live data is locked. Unlock it in the yellow bar to test a save. / 미리보기: 실제 데이터 저장이 잠겨 있습니다. 노란 바에서 잠금을 해제한 뒤 시험하세요.';
 
 // True when a request would write live data or trigger an email.

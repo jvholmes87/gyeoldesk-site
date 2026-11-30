@@ -5,8 +5,8 @@
 import { createClient } from './vendor/supabase.mjs';
 import { photoGallery, bindPhotoErrors, loadDrivePhotos } from './war-photos.mjs?v=3416f371';
 import { requestPhoto } from './photo-request.mjs?v=9238a66e';
-import { demoFetch, demoAuth, demoPhoto, demoPhotoLinks, DEMO_TEXT } from './demo.mjs?v=978d09f5';
-import { lockedFetch } from './preview-guard.mjs?v=e31cb39c';
+import { demoFetch, demoAuth, demoPhoto, demoPhotoLinks, DEMO_TEXT } from './demo.mjs?v=ded2699a';
+import { lockedFetch } from './preview-guard.mjs?v=db8b4d90';
 import { summaryHtml, projectHtml, counts as subCounts, str as subStr, todayKst } from './submittals.mjs?v=7a5eeb18';
 
 const SUPABASE_URL = 'https://wltuwsplrkrsfthkthxc.supabase.co';
@@ -59,13 +59,14 @@ const T = {
     pending: '승인 요청', noPending: '대기 중인 요청이 없습니다.', matchTo: '명단의 누구인가요?', matchNone: '명단에 없음', approve: '승인', decline: '거절', inviteSent: '안내 메일 발송', inviteOn: (d) => `안내 메일 ${d}`, sendInvite: '안내 메일 보내기', inviteFail: '저장됨. 안내 메일은 발송되지 않았습니다.',
     roster: '명단', all: '전체', withAccess: '접근 허용', withoutAccess: '미허용',
     name: '이름', title: '직책', needsAccess: '접근', role: '역할', status: '상태',
-    roleAdmin: '관리자', roleExec: '임원', roleTeam: '팀원',
+    orgMenu: '조직도', orgTitle: '조직도', orgLedeFull: '사용자 및 권한의 직원 명단으로 만듭니다. 이메일과 전화번호는 관리자·임원·매니저에게만 보입니다.', orgLedeNames: '이름·부서·직책만 표시됩니다.', orgNoTeam: '부서 미지정', rOrgChart: '조직도 보기 허용 (이름·부서·직책만)',
+    roleAdmin: '관리자', roleManager: '매니저', roleExec: '임원', roleTeam: '팀원',
     stActive: '사용 중', stInvited: '초대됨', stNeedsEmail: '이메일 필요', stOff: '—', stDeparted: '퇴사', stDeclined: '비활성',
     sumAccess: '접근 허용', sumActive: '사용 중', sumNeedEmail: '이메일 없음', noEmailFilter: '이메일 없음', sumTotal: '명단 인원',
     addPerson: '사람 추가', team: '팀', add: '추가', saved: '저장됨',
     rEdit: '수정', rSave: '저장', rCancel: '취소', rRemove: '명단에서 삭제', rNameEn: '영문 이름', rNameKo: '한글 이름', rTitleEn: '직함 (영문)', rTitleKo: '직함 (한글)', rNotes: '메모', rEmployed: '재직 중 (해제하면 접근도 종료)', rAccessLbl: '접근', rSelf: '본인 계정은 여기서 바꿀 수 없습니다.',
     rRemoveAsk: (n) => `${n}님을 명단에서 삭제할까요? 접근 권한도 종료됩니다. 퇴사한 경우에는 \'재직 중\' 체크를 해제하는 편이 기록이 남습니다.`, rRemoved: '삭제됨',
-    roleHelp: '관리자: 전체 + 확정 버튼 + 내부 메모. 임원: 전체 보기. 팀원: WAR 보기와 검토.',
+    roleHelp: '관리자: 전체 + 확정 버튼 + 내부 메모. 매니저: 이 화면에서 직원 명단 관리, 팀원·임원 승인과 권한 해제, 연락처 휴대폰 보기. 임원: 전체 보기. 팀원: WAR 보기와 검토.',
     errGeneric: '저장하지 못했습니다. 다시 시도하세요.', errCode: '코드가 맞지 않거나 만료되었습니다. 새 코드를 받으세요.',
     errEmail: '이메일 주소를 확인하세요.', errRate: '요청이 너무 잦습니다. 1분 후 다시 시도하세요.',
     unknownOrg: '이 주소의 회사를 찾을 수 없습니다.', notOnRoster: '명단에 없는 사용자', shareHelp: '이메일을 모르는 사람은 이 주소로 직접 접근 요청을 보내게 하세요. 요청이 오면 명단의 이름을 골라 승인하면 이메일이 자동으로 채워집니다:', koOnly: '영문 없음 — 한국어 원문', home: '홈', back: '홈으로',
@@ -106,13 +107,14 @@ const T = {
     pending: 'Access requests', noPending: 'No requests waiting.', matchTo: 'Who is this on the roster?', matchNone: 'Not on roster', approve: 'Approve', decline: 'Decline', inviteSent: 'Invite email sent', inviteOn: (d) => `Invite emailed ${d}`, sendInvite: 'Send invite email', inviteFail: 'Saved, but the invite email did not send.',
     roster: 'Roster', all: 'All', withAccess: 'Has access', withoutAccess: 'No access',
     name: 'Name', title: 'Title', needsAccess: 'Access', role: 'Role', status: 'Status',
-    roleAdmin: 'Admin', roleExec: 'Executive', roleTeam: 'Member',
+    orgMenu: 'Org chart', orgTitle: 'Org chart', orgLedeFull: 'Built from the staff list on Users & access. Email and phone show only for admins, executives and managers.', orgLedeNames: 'Names, departments and positions only.', orgNoTeam: 'No department', rOrgChart: 'Can see org chart (names, departments and positions only)',
+    roleAdmin: 'Admin', roleManager: 'Manager', roleExec: 'Executive', roleTeam: 'Member',
     stActive: 'Active', stInvited: 'Invited', stNeedsEmail: 'Needs email', stOff: '—', stDeparted: 'Departed', stDeclined: 'Deactivated',
     sumAccess: 'Have access', sumActive: 'Active', sumNeedEmail: 'No email yet', noEmailFilter: 'No email yet', sumTotal: 'On roster',
     addPerson: 'Add a person', team: 'Team', add: 'Add', saved: 'Saved',
     rEdit: 'Edit', rSave: 'Save', rCancel: 'Cancel', rRemove: 'Remove from roster', rNameEn: 'Name (EN)', rNameKo: 'Name (KO)', rTitleEn: 'Title (EN)', rTitleKo: 'Title (KO)', rNotes: 'Note', rEmployed: 'Still with the company (untick and their access ends)', rAccessLbl: 'Access', rSelf: 'Your own account cannot be changed here.',
     rRemoveAsk: (n) => `Remove ${n} from the roster? Their access ends. If they left the company, untick "Still with the company" instead to keep the record.`, rRemoved: 'Removed',
-    roleHelp: 'Admin: everything, the Final button and internal notes. Executive: sees everything. Member: reads the WAR and reviews.',
+    roleHelp: 'Admin: everything, the Final button and internal notes. Manager: runs this page: edits the staff list, approves members and executives, ends their access, and sees Contacts mobile numbers. Executive: sees everything. Member: reads the WAR and reviews.',
     errGeneric: 'Could not save. Try again.', errCode: 'That code is wrong or expired. Send a new code.',
     errEmail: 'Check the email address.', errRate: 'Too many tries. Wait a minute and try again.',
     unknownOrg: 'No company uses this address.', notOnRoster: 'Signed-in users not on the roster', shareHelp: 'For anyone without an email here, share this link. They sign in with their own email and request access; you pick their name from the roster and approve, and their email fills in:', koOnly: 'No English text in the source doc yet. Korean original shown.', home: 'Home', back: 'Back to home',
@@ -127,7 +129,7 @@ Object.assign(T.ko, {
   contactsHome: '과업별 계약관·감독관·원도급사 연락처와 권한.', byProject: '과업별', directory: '전체 명단',
   searchContacts: '이름, 이메일, 기관 검색', toLine: '받는 사람', ccLine: '참조', sendFrom: '보내는 계정', copy: '복사', copied: '복사했습니다',
   noEmail: '이메일 없음', verify: '확인 필요', escalate: '상위 보고', earlier: '이전 담당', mobile: '휴대폰', otherCh: '기타 연락',
-  adminOnly: '관리자만', allProjects: '전체 공통', noProjectId: 'PID 없음', noContacts: '아직 연락처가 없습니다. 트래커 09 탭이 동기화되면 표시됩니다.',
+  adminOnly: '관리자·매니저만', allProjects: '전체 공통', noProjectId: 'PID 없음', noContacts: '아직 연락처가 없습니다. 트래커 09 탭이 동기화되면 표시됩니다.',
   verifiedOn: (d) => `확인 ${d}`, nPeople: (n) => `${n}명`, nProjects: (n) => `과업 ${n}건`, roleChanged: '역할 변경', left: '이동·퇴직',
   dTo: '받는 사람', dCc: '참조', dBcc: '숨은 참조', dReq: '요청 시', thru: (d) => `${d}까지`, emailLists: '메일 수신자',
   statPeople: '명', statProjects: '과업', aKO: '정부 구속', aCOR: '변경 권한 없음', aSite: '출입 조율 가능',
@@ -139,7 +141,7 @@ Object.assign(T.en, {
   contactsHome: 'Who to contact on each project, and what they can approve.', byProject: 'By project', directory: 'Directory',
   searchContacts: 'Search name, email or office', toLine: 'To', ccLine: 'cc', sendFrom: 'Send from', copy: 'Copy', copied: 'Copied',
   noEmail: 'No email on file', verify: 'Verify', escalate: 'Escalate to', earlier: 'Earlier on this project', mobile: 'Mobile', otherCh: 'Other',
-  adminOnly: 'Admin only', allProjects: 'All projects', noProjectId: 'No PID', noContacts: 'No contacts yet. They appear after the tracker 09 tabs sync.',
+  adminOnly: 'Admins and managers only', allProjects: 'All projects', noProjectId: 'No PID', noContacts: 'No contacts yet. They appear after the tracker 09 tabs sync.',
   verifiedOn: (d) => `Verified ${d}`, nPeople: (n) => `${n} people`, nProjects: (n) => `${n} projects`, roleChanged: 'Role changed', left: 'Left',
   dTo: 'To', dCc: 'cc', dBcc: 'bcc', dReq: 'On request', thru: (d) => `thru ${d}`, emailLists: 'Who gets the email',
   statPeople: 'people', statProjects: 'projects', aKO: 'Binds Government', aCOR: 'No contract changes', aSite: 'Site entry',
@@ -210,7 +212,7 @@ function tenantSlug() {
 const PREVIEW = location.hostname.toLowerCase() === 'preview.' + ROOT_DOMAIN;
 const LIVE_HOST = location.hostname.endsWith(ROOT_DOMAIN) && !PREVIEW;
 const orgUrl = (slug) => (slug === 'demo' ? (LIVE_HOST ? `https://${ROOT_DOMAIN}/?org=demo` : '?org=demo') : LIVE_HOST ? `https://${slug}.${ROOT_DOMAIN}/` : `?org=${slug}`);
-// Preview lock (see preview-guard.mjs?v=e31cb39c): saving to live data is off until unlocked for this browser tab.
+// Preview lock (see preview-guard.mjs?v=db8b4d90): saving to live data is off until unlocked for this browser tab.
 function onPreviewHost() { return location.hostname.toLowerCase() === 'preview.' + ROOT_DOMAIN; }
 function previewUnlocked() { try { return sessionStorage.getItem('gd.previewWrites') === 'on'; } catch { return false; } }
 function previewLocked() { return onPreviewHost() && !previewUnlocked(); }
@@ -251,6 +253,10 @@ if (DEMO) {
 
 const state = { slug: tenantSlug(), org: null, orgId: null, user: null, profile: null };
 const isAdmin = () => state.profile?.status === 'approved' && state.profile?.role === 'admin';
+// Manager (0023): runs Users & access for team and exec people and sees Contacts mobiles. Admins can do everything a manager can.
+const isManager = () => state.profile?.status === 'approved' && ['admin', 'manager'].includes(state.profile?.role);
+const grantable = () => isAdmin() ? ['team', 'exec', 'manager', 'admin'] : ['team', 'exec'];
+const roleLabel = (r) => t('role' + r[0].toUpperCase() + r.slice(1));
 
 // ---------------------------------------------------------------- portal
 // Last field: true = in use now, false = shown with a "Coming soon" chip. Keep this list honest.
@@ -333,7 +339,8 @@ function shell(crumb, inner) {
           <a href="#/">${esc(t('home'))}</a>
           <a href="#/submittals">${esc(subStr(lang, 'title'))}</a>
           <a href="#/contacts">${esc(t('contactsTitle'))}</a>
-          ${isAdmin() ? `<a href="#/access">${esc(t('teamMenu'))}</a>` : ''}
+          ${['full', 'names'].includes(state.chartLevel) ? `<a href="#/org">${esc(t('orgMenu'))}</a>` : ''}
+          ${isManager() ? `<a href="#/access">${esc(t('teamMenu'))}</a>` : ''}
           <button type="button" class="menu-out" id="signout2">${esc(t('signOut'))}<small>${esc(state.user?.email || '')}</small></button>
         </nav></div>` : ''}
     </div></header>
@@ -407,6 +414,8 @@ async function loadProfile() {
   if (!state.user) { state.profile = null; return; }
   const { data } = await sb.from('profiles').select('user_id,org_id,email,name,role,status,requested_note,lang').eq('user_id', state.user.id).maybeSingle();
   state.profile = data || null;
+  state.chartLevel = 'none';
+  if (data?.status === 'approved') { const { data: lvl } = await sb.rpc('org_chart_level'); state.chartLevel = lvl || 'none'; }
   if (data?.lang && data.lang !== lang) { lang = data.lang; try { localStorage.setItem('gd.lang', lang); } catch {} }
   if (state.profile?.status === 'approved' && !state.orgId) {
     const { data: o } = await sb.from('orgs').select('id').eq('slug', state.slug).maybeSingle();
@@ -1170,8 +1179,28 @@ function guessMatch(p, r) {
   const n = norm(p.name);
   return !!n && ((r.name_ko && n.includes(norm(r.name_ko))) || (r.name_en && n.includes(norm(r.name_en))));
 }
+// Org chart (v1.12): the staff list by department, in rank order. Contact details only at the 'full' level.
+async function renderOrgChart() {
+  if (!['full', 'names'].includes(state.chartLevel)) { location.hash = '#/'; return; }
+  const full = state.chartLevel === 'full';
+  shell(t('orgTitle'), `<h1>${esc(t('orgTitle'))}</h1><p class="lede">${esc(t(full ? 'orgLedeFull' : 'orgLedeNames'))}</p><div id="oc"><p class="empty">…</p></div>`);
+  const { data, error } = await sb.rpc('org_chart');
+  const box = $('#oc');
+  if (error) { box.innerHTML = `<div class="msg err">${esc(t('errGeneric'))}</div>`; return; }
+  const depts = []; const byDept = new Map();
+  for (const r of data || []) {
+    const k = r.team || '';
+    if (!byDept.has(k)) { byDept.set(k, []); depts.push(k); }
+    byDept.get(k).push(r);
+  }
+  const person = (r) => `<li><span class="oc-pos">${esc(pick(r.title_ko, r.title_en) || '')}</span>
+      <span class="oc-nm">${esc(pick(r.name_ko, r.name_en))}<small>${esc(lang === 'ko' ? (r.name_en || '') : (r.name_ko || ''))}</small></span>
+      ${full && (r.email || r.phone) ? `<span class="oc-ct">${r.email ? `<a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : ''}${r.phone ? `<a href="tel:${esc(r.phone.replace(/[^0-9+]/g, ''))}">${esc(r.phone)}</a>` : ''}</span>` : ''}</li>`;
+  box.innerHTML = depts.length ? `<div class="oc">${depts.map((d) => `<section class="panel oc-dept"><header><h2>${esc(d || t('orgNoTeam'))}</h2><span class="chip">${byDept.get(d).length}</span></header>
+      <ul>${byDept.get(d).map(person).join('')}</ul></section>`).join('')}</div>` : `<p class="empty">${esc(t('noPeople'))}</p>`;
+}
 async function renderAccess() {
-  if (!isAdmin()) { location.hash = '#/'; return; }
+  if (!isManager()) { location.hash = '#/'; return; }
   shell(t('accessTitle'), `<h1>${esc(t('accessTitle'))}</h1><p class="lede">${esc(t('accessLede'))}</p><div id="acc"><p class="empty">…</p></div>`);
   const [{ data: roster, error: e1 }, { data: profiles, error: e2 }] = await Promise.all([
     sb.from('roster').select('*').eq('org_id', state.orgId).order('sort', { ascending: true, nullsFirst: false }).order('name_en'),
@@ -1198,13 +1227,16 @@ async function renderAccess() {
     needEmail: roster.filter((r) => r.employed && !r.email).length,
     total: roster.filter((r) => r.employed).length,
   };
-  const invitable = (r) => r.employed && r.needs_access && r.email && r.email.toLowerCase() !== state.user.email.toLowerCase();
+  const invitable = (r) => r.employed && r.needs_access && r.email && r.email.toLowerCase() !== state.user.email.toLowerCase() && !locked(r);
   const inviteSentTo = (r) => r.invite_sent_to && r.invite_sent_to.toLowerCase() === r.email.toLowerCase();
   const inviteCell = (r) => !invitable(r) ? ''
     : inviteSentTo(r) ? `<small class="inv">${esc(t('inviteOn', shortDate(r.invite_sent_at)))}</small>`
     : `<button type="button" class="linkbtn inv" data-invite="${r.id}">${esc(t('sendInvite'))}</button>`;
-  const roleSel = (id, val, disabled) => `<select data-f="access_role" data-id="${id}" ${disabled ? 'disabled' : ''} aria-label="${esc(t('role'))}">
-      ${['team', 'exec', 'admin'].map((r) => `<option value="${r}" ${val === r ? 'selected' : ''}>${esc(t('role' + r[0].toUpperCase() + r.slice(1)))}</option>`).join('')}</select>`;
+  // A manager can give team or exec only; an admin or manager row shows its role but stays locked for them.
+  const roleSel = (id, val, disabled) => { const opts = grantable().includes(val) ? grantable() : [...grantable(), val];
+    return `<select data-f="access_role" data-id="${id}" ${disabled ? 'disabled' : ''} aria-label="${esc(t('role'))}">
+      ${opts.map((r) => `<option value="${r}" ${val === r ? 'selected' : ''}>${esc(roleLabel(r))}</option>`).join('')}</select>`; };
+  const locked = (r) => !isAdmin() && ['admin', 'manager'].includes(r.access_role);
 
   // Edit a person's details in place. Leaving the company (untick) ends their access through the roster sync.
   const editRow = (r, self) => `<tr class="editrow"><td colspan="6"><form class="redit-form" data-form="${r.id}">
@@ -1215,6 +1247,7 @@ async function renderAccess() {
       <div class="field"><label for="e5-${r.id}">${esc(t('rTitleKo'))}</label><input id="e5-${r.id}" name="title_ko" type="text" value="${esc(r.title_ko || '')}"></div>
       <div class="field wide"><label for="e6-${r.id}">${esc(t('rNotes'))}</label><input id="e6-${r.id}" name="notes" type="text" value="${esc(r.notes || '')}"></div>
       <label class="chk wide"><input type="checkbox" name="employed" ${r.employed ? 'checked' : ''} ${self ? 'disabled' : ''}> ${esc(t('rEmployed'))}</label>
+      ${r.access_role === 'team' ? `<label class="chk wide"><input type="checkbox" name="sees_org_chart" ${r.sees_org_chart ? 'checked' : ''}> ${esc(t('rOrgChart'))}</label>` : ''}
       ${self ? `<p class="note wide">${esc(t('rSelf'))}</p>` : ''}
       <div class="acts wide"><button class="btn small" type="submit">${esc(t('rSave'))}</button>
         <button class="btn small quiet" type="button" data-cancel>${esc(t('rCancel'))}</button>
@@ -1230,11 +1263,11 @@ async function renderAccess() {
     for (const r of list) {
       if (r.team !== team) { team = r.team; html += `<tr class="team"><td colspan="6">${esc(team || '—')}</td></tr>`; }
       const [cls, label] = statusOf(r);
-      const self = r.email && r.email.toLowerCase() === state.user.email.toLowerCase();
+      const self = (r.email && r.email.toLowerCase() === state.user.email.toLowerCase()) || locked(r);
       html += `<tr class="${r.employed ? '' : 'off'}" data-row="${r.id}">
         <td class="nm">${esc(pick(r.name_ko, r.name_en))}<small>${esc(lang === 'ko' ? r.name_en : (r.name_ko || ''))}</small>
           ${r.notes ? `<span class="note">${esc(r.notes)}</span>` : ''}
-          <button type="button" class="linkbtn redit" data-edit="${r.id}" aria-expanded="${accessView.editing === r.id}">${esc(t('rEdit'))}</button></td>
+          ${locked(r) ? '' : `<button type="button" class="linkbtn redit" data-edit="${r.id}" aria-expanded="${accessView.editing === r.id}">${esc(t('rEdit'))}</button>`}</td>
         <td>${esc(pick(r.title_ko, r.title_en))}</td>
         <td class="keep"><span class="mlbl">${esc(t('email'))}</span><input type="email" data-f="email" data-id="${r.id}" value="${esc(r.email || '')}" placeholder="name@company.com" aria-label="${esc(t('email'))}" ${self ? 'disabled' : ''}></td>
         <td class="keep inl"><label class="mlbl" for="na-${r.id}">${esc(t('rAccessLbl'))}</label><input type="checkbox" id="na-${r.id}" data-f="needs_access" data-id="${r.id}" ${r.needs_access ? 'checked' : ''} ${!r.employed || self ? 'disabled' : ''} aria-label="${esc(t('needsAccess'))}"></td>
@@ -1294,7 +1327,7 @@ async function renderAccess() {
       </form>
     </section>
     ${extra.length ? `<section class="panel"><header><h2>${esc(t('notOnRoster'))}</h2></header>
-      ${extra.map((p) => `<div class="req"><div><b>${esc(p.name || p.email)}</b> <span class="item-key">${esc(p.email)}</span></div><span class="chip final">${esc(t('role' + p.role[0].toUpperCase() + p.role.slice(1)))}</span></div>`).join('')}</section>` : ''}`;
+      ${extra.map((p) => `<div class="req"><div><b>${esc(p.name || p.email)}</b> <span class="item-key">${esc(p.email)}</span></div><span class="chip final">${esc(roleLabel(p.role))}</span></div>`).join('')}</section>` : ''}`;
 
   const tbody = $('#rows');
   const rebind = () => {
@@ -1309,6 +1342,7 @@ async function renderAccess() {
       const val = (n) => (f.elements[n].value || '').trim() || null;
       const patch = { name_en: val('name_en'), name_ko: val('name_ko'), team: val('team'), title_en: val('title_en'), title_ko: val('title_ko'), notes: val('notes') };
       if (!f.elements.employed.disabled) { patch.employed = f.elements.employed.checked; if (!patch.employed) patch.needs_access = false; }
+      if (f.elements.sees_org_chart) patch.sees_org_chart = f.elements.sees_org_chart.checked;
       if (!patch.name_en) { fb.className = 'fb err'; fb.textContent = t('rNameEn'); return; }
       const { data, error } = await sb.from('roster').update(patch).eq('id', id).select().single();
       if (error) { fb.className = 'fb err'; fb.textContent = errText(error); return; }
@@ -1451,7 +1485,7 @@ async function loadContacts() {
     sb.from('contact_orgs').select('*').order('org_key'),
     sb.from('contacts').select('*').order('contact_key'),
     sb.from('contact_assignments').select('*').order('sort'),
-    isAdmin() ? sb.from('contacts_private').select('contact_key,mobile,other_channel') : Promise.resolve({ data: [] }),
+    isManager() ? sb.from('contacts_private').select('contact_key,mobile,other_channel') : Promise.resolve({ data: [] }),
     sb.from('projects').select('pid,project_key,title_en,title_ko'),
   ]);
   if (o.error || p.error || a.error) return null;
@@ -1597,6 +1631,7 @@ async function route() {
   if (page === 'war' && arg && sub) return renderProject(arg, sub);
   if (page === 'war') return renderWar(arg);
   if (page === 'access') return renderAccess();
+  if (page === 'org') return renderOrgChart();
   if (page === 'contacts') return renderContacts(arg);
   if (page === 'submittals') return renderSubmittals(arg);
   if (['projects', 'proposals', 'warranties', 'questions', 'p'].includes(page)) return renderSoon();
