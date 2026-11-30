@@ -26,9 +26,9 @@ const T = {
   ko: {
     footLine: '주한미군 기지 공사를 수행하는 한국 건설사를 위한 프로젝트 데스크', featTitle: '결데스크가 하는 일', contactLine: '회사 도입 문의:', tagline: '주한미군 기지 안에서 공사를 수행하는 한국 건설사를 위한 프로젝트 데스크. 지금은 주간 현황 보고(WAR)와 제출물 현황을 한국어와 영어로 사용하며, 과업·입찰·하자보수 화면을 준비하고 있습니다.',
     companies: '회사', openWorkspace: '작업 공간 열기',
-    signInTitle: '로그인', signInLede: '회사 이메일을 입력하면 6자리 코드를 보내 드립니다.',
+    signInTitle: '로그인', signInLede: '회사 이메일을 입력하면 8자리 코드를 보내 드립니다.',
     email: '이메일', sendCode: '코드 받기', sending: '보내는 중…',
-    codeTitle: '코드 입력', codeLede: (e) => `${e}로 보낸 코드를 입력하세요. 10분 동안 유효합니다.`,
+    codeTitle: '코드 입력', codeLede: (e) => `${e}로 보낸 8자리 코드를 입력하세요. 10분 동안 유효합니다. 가장 최근 이메일의 코드만 사용하세요. 새 코드를 받으면 이전 코드는 쓸 수 없습니다.`,
     code: '로그인 코드', verify: '로그인', verifying: '확인 중…', otherEmail: '다른 이메일 사용', resend: '코드 다시 보내기',
     requestTitle: '접근 요청', requestLede: '이름을 남기면 관리자가 승인합니다. 승인되면 다시 로그인할 필요 없이 이 화면이 바뀝니다.',
     yourName: '이름', nameEn: '영문 이름 (필수)', nameKo: '한글 이름', note: '메모 (선택, 가능하면 영어로)', notePh: '예: Admin team, 26-1028', sendRequest: '요청 보내기',
@@ -73,9 +73,9 @@ const T = {
   en: {
     footLine: 'The project desk for Korean contractors on USFK installations', featTitle: 'What Gyeoldesk covers', contactLine: 'Want it for your company?', tagline: 'The project desk for Korean contractors building on USFK installations. The Weekly Action Report and submittal status are in use now, in Korean and English; project, proposal and warranty pages are being built.',
     companies: 'Companies', openWorkspace: 'Open workspace',
-    signInTitle: 'Sign in', signInLede: 'Enter your work email and we will send you a 6-digit code.',
+    signInTitle: 'Sign in', signInLede: 'Enter your work email and we will send you an 8-digit code.',
     email: 'Email', sendCode: 'Send code', sending: 'Sending…',
-    codeTitle: 'Enter your code', codeLede: (e) => `Enter the code sent to ${e}. It works for 10 minutes.`,
+    codeTitle: 'Enter your code', codeLede: (e) => `Enter the 8-digit code sent to ${e}. It works for 10 minutes. Use the newest email only: sending a new code cancels the old one.`,
     code: 'Sign-in code', verify: 'Sign in', verifying: 'Checking…', otherEmail: 'Use a different email', resend: 'Send a new code',
     requestTitle: 'Request access', requestLede: 'Leave your name and an admin will approve you. This page updates once you are approved.',
     yourName: 'Name', nameEn: 'Name in English (required)', nameKo: 'Name in Korean', note: 'Note (optional)', notePh: 'e.g. Admin team, working on 26-1028', sendRequest: 'Send request',
@@ -372,20 +372,21 @@ function renderEmailStep(prefill = '', message = '') {
     renderCodeStep(email);
   });
 }
+const CODE_LEN = 8; // Supabase sends 8-digit email codes (30 NOV: the 6-digit auto-submit cut codes short)
 function renderCodeStep(email, message = '') {
   gate(`
     <h1>${esc(t('codeTitle'))}</h1><p>${esc(t('codeLede', email))}</p>
     ${message ? `<div class="msg err" role="alert">${esc(message)}</div>` : ''}
     <form id="f" novalidate>
       <div class="field"><label for="cd">${esc(t('code'))}</label>
-        <input id="cd" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]*" required></div>
+        <input id="cd" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="${CODE_LEN}" pattern="[0-9]*" required></div>
       <button class="btn" type="submit">${esc(t('verify'))}</button>
     </form>
     <p style="margin:16px 0 0;display:flex;justify-content:space-between;gap:12px">
       <button class="linkish" type="button" id="other">${esc(t('otherEmail'))}</button>
       <button class="linkish" type="button" id="again">${esc(t('resend'))}</button></p>`);
   const input = $('#cd'); input.focus();
-  input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, ''); if (input.value.length === 6) $('#f').requestSubmit(); });
+  input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, ''); if (input.value.length === CODE_LEN) $('#f').requestSubmit(); });
   $('#other').addEventListener('click', () => renderEmailStep(email));
   $('#again').addEventListener('click', async () => {
     const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
@@ -394,7 +395,7 @@ function renderCodeStep(email, message = '') {
   $('#f').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const token = input.value.trim();
-    if (token.length < 6) return;
+    if (token.length < CODE_LEN) return;
     const btn = $('button[type=submit]', ev.target); btn.disabled = true; btn.textContent = t('verifying');
     const { data, error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
     if (error) return renderCodeStep(email, errText(error));
