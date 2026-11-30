@@ -18,10 +18,14 @@ Every entry records the feedback from real users that shaped it (standing rule, 
 - A manager cannot give Admin or Manager, and cannot change an Admin or another Manager. Their rows show locked.
 - Managers see mobile numbers on Contacts. Internal WAR notes, the Final button and question tools stay Admin only.
 - Only an Admin makes someone a Manager, from Users & access (Role column).
+- New **Org chart** (조직도) page in the menu: the staff list by department, in rank order. Admins, executives and managers see it with email and phone. A member sees it only when an admin or manager ticks "Can see org chart" on their row (Edit on Users & access), and then sees names, departments and positions only.
 
 **Backend:** migration 0023 and the notify function (jvholmes87/gyeoldesk, branch feat/manager-role). The database enforces every rule above, not only the page.
 
 **Decisions (Jason, 30 NOV, chat):** team and exec only; end access except admins and managers; mobiles yes, internal notes no; any email (not every staff member has a GNC address).
+**Org chart decisions (Jason, 30 NOV 13:05, chat):** contact details only for admins, executives and managers; members by per-person tick, names only; laid out by department in rank order (no reporting lines yet).
+
+**Feedback behind the org chart:** Jason, 30 NOV 13:05 KST: "a company organization chart should be generated for the manager and exec to be able to see ... no contact info only admin, company exec, and desk manager can see."
 
 ## v1.11: Sign-in accepts the full 8-digit code (30 NOV 2026)
 

@@ -5,8 +5,8 @@
 import { createClient } from './vendor/supabase.mjs';
 import { photoGallery, bindPhotoErrors, loadDrivePhotos } from './war-photos.mjs?v=3416f371';
 import { requestPhoto } from './photo-request.mjs?v=9238a66e';
-import { demoFetch, demoAuth, demoPhoto, demoPhotoLinks, DEMO_TEXT } from './demo.mjs?v=978d09f5';
-import { lockedFetch } from './preview-guard.mjs?v=e31cb39c';
+import { demoFetch, demoAuth, demoPhoto, demoPhotoLinks, DEMO_TEXT } from './demo.mjs?v=ded2699a';
+import { lockedFetch } from './preview-guard.mjs?v=db8b4d90';
 import { summaryHtml, projectHtml, counts as subCounts, str as subStr, todayKst } from './submittals.mjs?v=7a5eeb18';
 
 const SUPABASE_URL = 'https://wltuwsplrkrsfthkthxc.supabase.co';
@@ -59,6 +59,7 @@ const T = {
     pending: '승인 요청', noPending: '대기 중인 요청이 없습니다.', matchTo: '명단의 누구인가요?', matchNone: '명단에 없음', approve: '승인', decline: '거절', inviteSent: '안내 메일 발송', inviteOn: (d) => `안내 메일 ${d}`, sendInvite: '안내 메일 보내기', inviteFail: '저장됨. 안내 메일은 발송되지 않았습니다.',
     roster: '명단', all: '전체', withAccess: '접근 허용', withoutAccess: '미허용',
     name: '이름', title: '직책', needsAccess: '접근', role: '역할', status: '상태',
+    orgMenu: '조직도', orgTitle: '조직도', orgLedeFull: '사용자 및 권한의 직원 명단으로 만듭니다. 이메일과 전화번호는 관리자·임원·매니저에게만 보입니다.', orgLedeNames: '이름·부서·직책만 표시됩니다.', orgNoTeam: '부서 미지정', rOrgChart: '조직도 보기 허용 (이름·부서·직책만)',
     roleAdmin: '관리자', roleManager: '매니저', roleExec: '임원', roleTeam: '팀원',
     stActive: '사용 중', stInvited: '초대됨', stNeedsEmail: '이메일 필요', stOff: '—', stDeparted: '퇴사', stDeclined: '비활성',
     sumAccess: '접근 허용', sumActive: '사용 중', sumNeedEmail: '이메일 없음', noEmailFilter: '이메일 없음', sumTotal: '명단 인원',
@@ -106,6 +107,7 @@ const T = {
     pending: 'Access requests', noPending: 'No requests waiting.', matchTo: 'Who is this on the roster?', matchNone: 'Not on roster', approve: 'Approve', decline: 'Decline', inviteSent: 'Invite email sent', inviteOn: (d) => `Invite emailed ${d}`, sendInvite: 'Send invite email', inviteFail: 'Saved, but the invite email did not send.',
     roster: 'Roster', all: 'All', withAccess: 'Has access', withoutAccess: 'No access',
     name: 'Name', title: 'Title', needsAccess: 'Access', role: 'Role', status: 'Status',
+    orgMenu: 'Org chart', orgTitle: 'Org chart', orgLedeFull: 'Built from the staff list on Users & access. Email and phone show only for admins, executives and managers.', orgLedeNames: 'Names, departments and positions only.', orgNoTeam: 'No department', rOrgChart: 'Can see org chart (names, departments and positions only)',
     roleAdmin: 'Admin', roleManager: 'Manager', roleExec: 'Executive', roleTeam: 'Member',
     stActive: 'Active', stInvited: 'Invited', stNeedsEmail: 'Needs email', stOff: '—', stDeparted: 'Departed', stDeclined: 'Deactivated',
     sumAccess: 'Have access', sumActive: 'Active', sumNeedEmail: 'No email yet', noEmailFilter: 'No email yet', sumTotal: 'On roster',
@@ -210,7 +212,7 @@ function tenantSlug() {
 const PREVIEW = location.hostname.toLowerCase() === 'preview.' + ROOT_DOMAIN;
 const LIVE_HOST = location.hostname.endsWith(ROOT_DOMAIN) && !PREVIEW;
 const orgUrl = (slug) => (slug === 'demo' ? (LIVE_HOST ? `https://${ROOT_DOMAIN}/?org=demo` : '?org=demo') : LIVE_HOST ? `https://${slug}.${ROOT_DOMAIN}/` : `?org=${slug}`);
-// Preview lock (see preview-guard.mjs?v=e31cb39c): saving to live data is off until unlocked for this browser tab.
+// Preview lock (see preview-guard.mjs?v=db8b4d90): saving to live data is off until unlocked for this browser tab.
 function onPreviewHost() { return location.hostname.toLowerCase() === 'preview.' + ROOT_DOMAIN; }
 function previewUnlocked() { try { return sessionStorage.getItem('gd.previewWrites') === 'on'; } catch { return false; } }
 function previewLocked() { return onPreviewHost() && !previewUnlocked(); }
@@ -337,6 +339,7 @@ function shell(crumb, inner) {
           <a href="#/">${esc(t('home'))}</a>
           <a href="#/submittals">${esc(subStr(lang, 'title'))}</a>
           <a href="#/contacts">${esc(t('contactsTitle'))}</a>
+          ${['full', 'names'].includes(state.chartLevel) ? `<a href="#/org">${esc(t('orgMenu'))}</a>` : ''}
           ${isManager() ? `<a href="#/access">${esc(t('teamMenu'))}</a>` : ''}
           <button type="button" class="menu-out" id="signout2">${esc(t('signOut'))}<small>${esc(state.user?.email || '')}</small></button>
         </nav></div>` : ''}
@@ -411,6 +414,8 @@ async function loadProfile() {
   if (!state.user) { state.profile = null; return; }
   const { data } = await sb.from('profiles').select('user_id,org_id,email,name,role,status,requested_note,lang').eq('user_id', state.user.id).maybeSingle();
   state.profile = data || null;
+  state.chartLevel = 'none';
+  if (data?.status === 'approved') { const { data: lvl } = await sb.rpc('org_chart_level'); state.chartLevel = lvl || 'none'; }
   if (data?.lang && data.lang !== lang) { lang = data.lang; try { localStorage.setItem('gd.lang', lang); } catch {} }
   if (state.profile?.status === 'approved' && !state.orgId) {
     const { data: o } = await sb.from('orgs').select('id').eq('slug', state.slug).maybeSingle();
@@ -1174,6 +1179,26 @@ function guessMatch(p, r) {
   const n = norm(p.name);
   return !!n && ((r.name_ko && n.includes(norm(r.name_ko))) || (r.name_en && n.includes(norm(r.name_en))));
 }
+// Org chart (v1.12): the staff list by department, in rank order. Contact details only at the 'full' level.
+async function renderOrgChart() {
+  if (!['full', 'names'].includes(state.chartLevel)) { location.hash = '#/'; return; }
+  const full = state.chartLevel === 'full';
+  shell(t('orgTitle'), `<h1>${esc(t('orgTitle'))}</h1><p class="lede">${esc(t(full ? 'orgLedeFull' : 'orgLedeNames'))}</p><div id="oc"><p class="empty">…</p></div>`);
+  const { data, error } = await sb.rpc('org_chart');
+  const box = $('#oc');
+  if (error) { box.innerHTML = `<div class="msg err">${esc(t('errGeneric'))}</div>`; return; }
+  const depts = []; const byDept = new Map();
+  for (const r of data || []) {
+    const k = r.team || '';
+    if (!byDept.has(k)) { byDept.set(k, []); depts.push(k); }
+    byDept.get(k).push(r);
+  }
+  const person = (r) => `<li><span class="oc-pos">${esc(pick(r.title_ko, r.title_en) || '')}</span>
+      <span class="oc-nm">${esc(pick(r.name_ko, r.name_en))}<small>${esc(lang === 'ko' ? (r.name_en || '') : (r.name_ko || ''))}</small></span>
+      ${full && (r.email || r.phone) ? `<span class="oc-ct">${r.email ? `<a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : ''}${r.phone ? `<a href="tel:${esc(r.phone.replace(/[^0-9+]/g, ''))}">${esc(r.phone)}</a>` : ''}</span>` : ''}</li>`;
+  box.innerHTML = depts.length ? `<div class="oc">${depts.map((d) => `<section class="panel oc-dept"><header><h2>${esc(d || t('orgNoTeam'))}</h2><span class="chip">${byDept.get(d).length}</span></header>
+      <ul>${byDept.get(d).map(person).join('')}</ul></section>`).join('')}</div>` : `<p class="empty">${esc(t('noPeople'))}</p>`;
+}
 async function renderAccess() {
   if (!isManager()) { location.hash = '#/'; return; }
   shell(t('accessTitle'), `<h1>${esc(t('accessTitle'))}</h1><p class="lede">${esc(t('accessLede'))}</p><div id="acc"><p class="empty">…</p></div>`);
@@ -1222,6 +1247,7 @@ async function renderAccess() {
       <div class="field"><label for="e5-${r.id}">${esc(t('rTitleKo'))}</label><input id="e5-${r.id}" name="title_ko" type="text" value="${esc(r.title_ko || '')}"></div>
       <div class="field wide"><label for="e6-${r.id}">${esc(t('rNotes'))}</label><input id="e6-${r.id}" name="notes" type="text" value="${esc(r.notes || '')}"></div>
       <label class="chk wide"><input type="checkbox" name="employed" ${r.employed ? 'checked' : ''} ${self ? 'disabled' : ''}> ${esc(t('rEmployed'))}</label>
+      ${r.access_role === 'team' ? `<label class="chk wide"><input type="checkbox" name="sees_org_chart" ${r.sees_org_chart ? 'checked' : ''}> ${esc(t('rOrgChart'))}</label>` : ''}
       ${self ? `<p class="note wide">${esc(t('rSelf'))}</p>` : ''}
       <div class="acts wide"><button class="btn small" type="submit">${esc(t('rSave'))}</button>
         <button class="btn small quiet" type="button" data-cancel>${esc(t('rCancel'))}</button>
@@ -1316,6 +1342,7 @@ async function renderAccess() {
       const val = (n) => (f.elements[n].value || '').trim() || null;
       const patch = { name_en: val('name_en'), name_ko: val('name_ko'), team: val('team'), title_en: val('title_en'), title_ko: val('title_ko'), notes: val('notes') };
       if (!f.elements.employed.disabled) { patch.employed = f.elements.employed.checked; if (!patch.employed) patch.needs_access = false; }
+      if (f.elements.sees_org_chart) patch.sees_org_chart = f.elements.sees_org_chart.checked;
       if (!patch.name_en) { fb.className = 'fb err'; fb.textContent = t('rNameEn'); return; }
       const { data, error } = await sb.from('roster').update(patch).eq('id', id).select().single();
       if (error) { fb.className = 'fb err'; fb.textContent = errText(error); return; }
@@ -1604,6 +1631,7 @@ async function route() {
   if (page === 'war' && arg && sub) return renderProject(arg, sub);
   if (page === 'war') return renderWar(arg);
   if (page === 'access') return renderAccess();
+  if (page === 'org') return renderOrgChart();
   if (page === 'contacts') return renderContacts(arg);
   if (page === 'submittals') return renderSubmittals(arg);
   if (['projects', 'proposals', 'warranties', 'questions', 'p'].includes(page)) return renderSoon();

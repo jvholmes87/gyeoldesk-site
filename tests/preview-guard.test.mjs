@@ -25,3 +25,10 @@ test('locked: write is refused without a network call; unlocked: it goes through
   assert.equal((await f(`${B}/rest/v1/rpc/finalize_week`,{method:'POST'})).status,200);
   assert.equal(calls,2);
 });
+
+test('org chart reads are allowed on preview; access decisions stay locked', () => {
+  const B = 'https://x.supabase.co/rest/v1/rpc';
+  assert.equal(isLiveWrite(`${B}/org_chart_level`, 'POST'), false);
+  assert.equal(isLiveWrite(`${B}/org_chart`, 'POST'), false);
+  assert.equal(isLiveWrite(`${B}/decide_access`, 'POST'), true);
+});
