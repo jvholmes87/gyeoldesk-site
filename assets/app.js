@@ -327,6 +327,8 @@ function siteFoot(extra = '') {
 }
 function shell(crumb, inner) {
   const org = state.org;
+  // Every page with a name puts it in the browser tab (v1.13): "Org chart · <desk title>". A page may refine it after this.
+  if (crumb && state.baseTitle) document.title = `${crumb} · ${state.baseTitle}`;
   app.innerHTML = `
     <header class="top"><div class="top-in">
       <a class="org" href="#/">${logoHtml(org)}<span class="org-name">${esc(pick(org.name_ko, org.name))}</span></a>
