@@ -5,7 +5,7 @@
 import { createClient } from './vendor/supabase.mjs';
 import { photoGallery, bindPhotoErrors, loadDrivePhotos } from './war-photos.mjs?v=3416f371';
 import { requestPhoto } from './photo-request.mjs?v=9238a66e';
-import { demoFetch, demoAuth, demoPhoto, demoPhotoLinks, DEMO_TEXT } from './demo.mjs?v=ded2699a';
+import { demoFetch, demoAuth, demoPhoto, demoPhotoLinks, DEMO_TEXT } from './demo.mjs?v=f2c830f8';
 import { lockedFetch } from './preview-guard.mjs?v=db8b4d90';
 import { summaryHtml, projectHtml, counts as subCounts, str as subStr, todayKst } from './submittals.mjs?v=7a5eeb18';
 
@@ -60,6 +60,10 @@ const T = {
     roster: '명단', all: '전체', withAccess: '접근 허용', withoutAccess: '미허용',
     name: '이름', title: '직책', needsAccess: '접근', role: '역할', status: '상태',
     orgMenu: '조직도', orgTitle: '조직도', orgLedeFull: '사용자 및 권한의 직원 명단으로 만듭니다. 이메일과 전화번호는 관리자·임원·매니저에게만 보입니다.', orgLedeNames: '이름·부서·직책만 표시됩니다.', orgNoTeam: '부서 미지정', rOrgChart: '조직도 보기 허용 (이름·부서·직책만)',
+    structMenu: '부서·직급', structTitle: '부서·직급', structLede: '조직도와 직원 명단에 나오는 부서 순서와 직급 순서를 정합니다. 직급은 높은 순서대로 놓으세요. 사람이 있는 부서나 직급은 삭제할 수 없습니다.',
+    deptsH: '부서', ranksH: '직급 (높은 순)', nameKoL: '한글 이름', nameEnL: '영문 이름', addDept: '부서 추가', addRank: '직급 추가',
+    moveUp: '위로', moveDown: '아래로', peopleN: '인원', inUse: '사람이 있어 삭제할 수 없습니다. 먼저 사람을 다른 부서나 직급으로 옮기세요.', dupName: '같은 이름이 이미 있습니다.',
+    delAsk: (n) => `${n}을(를) 삭제할까요?`, dept: '부서', rank: '직급', startedOn: '입사일 (같은 직급 안에서 순서를 정함)', noDept: '부서 없음', noRank: '직급 없음', stEmpty: '아직 없습니다.', structHint: '부서와 직급 목록은 ☰ 메뉴의 부서·직급에서 관리합니다.',
     roleAdmin: '관리자', roleManager: '매니저', roleExec: '임원', roleTeam: '팀원',
     stActive: '사용 중', stInvited: '초대됨', stNeedsEmail: '이메일 필요', stOff: '—', stDeparted: '퇴사', stDeclined: '비활성',
     sumAccess: '접근 허용', sumActive: '사용 중', sumNeedEmail: '이메일 없음', noEmailFilter: '이메일 없음', sumTotal: '명단 인원',
@@ -108,6 +112,10 @@ const T = {
     roster: 'Roster', all: 'All', withAccess: 'Has access', withoutAccess: 'No access',
     name: 'Name', title: 'Title', needsAccess: 'Access', role: 'Role', status: 'Status',
     orgMenu: 'Org chart', orgTitle: 'Org chart', orgLedeFull: 'Built from the staff list on Users & access. Email and phone show only for admins, executives and managers.', orgLedeNames: 'Names, departments and positions only.', orgNoTeam: 'No department', rOrgChart: 'Can see org chart (names, departments and positions only)',
+    structMenu: 'Departments & ranks', structTitle: 'Departments & ranks', structLede: 'Sets the order of departments and ranks on the org chart and the staff list. Put ranks highest first. A department or rank with people in it cannot be removed.',
+    deptsH: 'Departments', ranksH: 'Ranks (highest first)', nameKoL: 'Korean name', nameEnL: 'English name', addDept: 'Add department', addRank: 'Add rank',
+    moveUp: 'Move up', moveDown: 'Move down', peopleN: 'People', inUse: 'People are still in it. Move them to another department or rank first.', dupName: 'That name already exists.',
+    delAsk: (n) => `Remove ${n}?`, dept: 'Department', rank: 'Rank', startedOn: 'Start date (orders people of the same rank)', noDept: 'No department', noRank: 'No rank', stEmpty: 'None yet.', structHint: 'Manage the department and rank lists under Departments & ranks in the ☰ menu.',
     roleAdmin: 'Admin', roleManager: 'Manager', roleExec: 'Executive', roleTeam: 'Member',
     stActive: 'Active', stInvited: 'Invited', stNeedsEmail: 'Needs email', stOff: '—', stDeparted: 'Departed', stDeclined: 'Deactivated',
     sumAccess: 'Have access', sumActive: 'Active', sumNeedEmail: 'No email yet', noEmailFilter: 'No email yet', sumTotal: 'On roster',
@@ -193,6 +201,8 @@ function errText(e) {
   if (/rate|too many|seconds/i.test(m)) return t('errRate');
   if (/expired|invalid|token/i.test(m)) return t('errCode');
   if (/own admin/i.test(m)) return m;
+  if (e?.code === '23503') return t('inUse');
+  if (e?.code === '23505') return t('dupName');
   if (e?.code === 'DEMO') return t('demoBlocked');
   return t('errGeneric');
 }
@@ -342,7 +352,7 @@ function shell(crumb, inner) {
           <a href="#/submittals">${esc(subStr(lang, 'title'))}</a>
           <a href="#/contacts">${esc(t('contactsTitle'))}</a>
           ${['full', 'names'].includes(state.chartLevel) ? `<a href="#/org">${esc(t('orgMenu'))}</a>` : ''}
-          ${isManager() ? `<a href="#/access">${esc(t('teamMenu'))}</a>` : ''}
+          ${isManager() ? `<a href="#/access">${esc(t('teamMenu'))}</a><a href="#/structure">${esc(t('structMenu'))}</a>` : ''}
           <button type="button" class="menu-out" id="signout2">${esc(t('signOut'))}<small>${esc(state.user?.email || '')}</small></button>
         </nav></div>` : ''}
     </div></header>
@@ -1189,28 +1199,46 @@ async function renderOrgChart() {
   const { data, error } = await sb.rpc('org_chart');
   const box = $('#oc');
   if (error) { box.innerHTML = `<div class="msg err">${esc(t('errGeneric'))}</div>`; return; }
-  const depts = []; const byDept = new Map();
+  const depts = []; const byDept = new Map(); const deptLabel = new Map();
   for (const r of data || []) {
     const k = r.team || '';
-    if (!byDept.has(k)) { byDept.set(k, []); depts.push(k); }
+    if (!byDept.has(k)) { byDept.set(k, []); depts.push(k); if (k) deptLabel.set(k, pick(r.team_ko, r.team)); }
     byDept.get(k).push(r);
   }
-  const person = (r) => `<li><span class="oc-pos">${esc(pick(r.title_ko, r.title_en) || '')}</span>
+  const position = (r) => [...new Set([pick(r.rank_ko, r.rank_en), pick(r.title_ko, r.title_en)].filter(Boolean))].join(' · ');
+  const person = (r) => `<li><span class="oc-pos">${esc(position(r))}</span>
       <span class="oc-nm">${esc(pick(r.name_ko, r.name_en))}<small>${esc(lang === 'ko' ? (r.name_en || '') : (r.name_ko || ''))}</small></span>
       ${full && (r.email || r.phone) ? `<span class="oc-ct">${r.email ? `<a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : ''}${r.phone ? `<a href="tel:${esc(r.phone.replace(/[^0-9+]/g, ''))}">${esc(r.phone)}</a>` : ''}</span>` : ''}</li>`;
-  box.innerHTML = depts.length ? `<div class="oc">${depts.map((d) => `<section class="panel oc-dept"><header><h2>${esc(d || t('orgNoTeam'))}</h2><span class="chip">${byDept.get(d).length}</span></header>
+  box.innerHTML = depts.length ? `<div class="oc">${depts.map((d) => `<section class="panel oc-dept"><header><h2>${esc(deptLabel.get(d) || d || t('orgNoTeam'))}</h2><span class="chip">${byDept.get(d).length}</span></header>
       <ul>${byDept.get(d).map(person).join('')}</ul></section>`).join('')}</div>` : `<p class="empty">${esc(t('noPeople'))}</p>`;
 }
 async function renderAccess() {
   if (!isManager()) { location.hash = '#/'; return; }
   shell(t('accessTitle'), `<h1>${esc(t('accessTitle'))}</h1><p class="lede">${esc(t('accessLede'))}</p><div id="acc"><p class="empty">…</p></div>`);
-  const [{ data: roster, error: e1 }, { data: profiles, error: e2 }] = await Promise.all([
+  const [{ data: roster, error: e1 }, { data: profiles, error: e2 }, { data: depts }, { data: ranks }] = await Promise.all([
     sb.from('roster').select('*').eq('org_id', state.orgId).order('sort', { ascending: true, nullsFirst: false }).order('name_en'),
     sb.from('profiles').select('user_id,email,name,role,status,requested_note,created_at').eq('org_id', state.orgId),
+    sb.from('departments').select('id,name_en,name_ko,sort').eq('org_id', state.orgId).order('sort'),
+    sb.from('ranks').select('id,name_en,name_ko,sort').eq('org_id', state.orgId).order('sort'),
   ]);
   const box = $('#acc');
   if (e1 || e2) { box.innerHTML = `<div class="msg err">${esc(t('errGeneric'))}</div>`; return; }
   const byEmail = new Map((profiles || []).map((p) => [p.email.toLowerCase(), p]));
+  // v1.14: order and group by the company's department list, then its rank ladder.
+  const dIdx = new Map((depts || []).map((d) => [d.id, d])); const kIdx = new Map((ranks || []).map((k) => [k.id, k]));
+  const deptName = (id) => { const d = dIdx.get(id); return d ? pick(d.name_ko, d.name_en) : ''; };
+  const rankName = (id) => { const k = kIdx.get(id); return k ? pick(k.name_ko, k.name_en) : ''; };
+  // Same order as org_chart(): department (sort, name), rank, seniority (start date, else date entered), sort, name.
+  const senior = (r) => r.started_on || String(r.created_at || '').slice(0, 10);
+  const byOrder = (a, b) => {
+    const da = dIdx.get(a.department_id); const db = dIdx.get(b.department_id);
+    return ((da?.sort ?? 1e9) - (db?.sort ?? 1e9)) || String(da?.name_en ?? '\uffff').localeCompare(String(db?.name_en ?? '\uffff'))
+      || ((kIdx.get(a.rank_id)?.sort ?? 1e9) - (kIdx.get(b.rank_id)?.sort ?? 1e9)) || senior(a).localeCompare(senior(b))
+      || ((a.sort ?? 1e9) - (b.sort ?? 1e9)) || String(a.name_en || '').localeCompare(String(b.name_en || ''));
+  };
+  roster.sort(byOrder);
+  const pickSel = (name, id, list, val, none) => `<select id="${id}" name="${name}"><option value="">${esc(none)}</option>
+      ${list.map((x) => `<option value="${x.id}" ${val === x.id ? 'selected' : ''}>${esc(pick(x.name_ko, x.name_en))}</option>`).join('')}</select>`;
   const rosterEmails = new Set(roster.filter((r) => r.email).map((r) => r.email.toLowerCase()));
   const pending = (profiles || []).filter((p) => p.status === 'pending');
 
@@ -1244,7 +1272,9 @@ async function renderAccess() {
   const editRow = (r, self) => `<tr class="editrow"><td colspan="6"><form class="redit-form" data-form="${r.id}">
       <div class="field"><label for="e1-${r.id}">${esc(t('rNameEn'))}</label><input id="e1-${r.id}" name="name_en" type="text" required value="${esc(r.name_en || '')}"></div>
       <div class="field"><label for="e2-${r.id}">${esc(t('rNameKo'))}</label><input id="e2-${r.id}" name="name_ko" type="text" value="${esc(r.name_ko || '')}"></div>
-      <div class="field"><label for="e3-${r.id}">${esc(t('team'))}</label><input id="e3-${r.id}" name="team" type="text" list="teams" value="${esc(r.team || '')}"></div>
+      <div class="field"><label for="e3-${r.id}">${esc(t('dept'))}</label>${pickSel('department_id', `e3-${r.id}`, depts || [], r.department_id, t('noDept'))}</div>
+      <div class="field"><label for="e7-${r.id}">${esc(t('rank'))}</label>${pickSel('rank_id', `e7-${r.id}`, ranks || [], r.rank_id, t('noRank'))}</div>
+      <div class="field"><label for="e8-${r.id}">${esc(t('startedOn'))}</label><input id="e8-${r.id}" name="started_on" type="date" value="${esc(r.started_on || '')}"></div>
       <div class="field"><label for="e4-${r.id}">${esc(t('rTitleEn'))}</label><input id="e4-${r.id}" name="title_en" type="text" value="${esc(r.title_en || '')}"></div>
       <div class="field"><label for="e5-${r.id}">${esc(t('rTitleKo'))}</label><input id="e5-${r.id}" name="title_ko" type="text" value="${esc(r.title_ko || '')}"></div>
       <div class="field wide"><label for="e6-${r.id}">${esc(t('rNotes'))}</label><input id="e6-${r.id}" name="notes" type="text" value="${esc(r.notes || '')}"></div>
@@ -1260,17 +1290,17 @@ async function renderAccess() {
     const q = accessView.q.toLowerCase();
     const list = roster.filter((r) =>
       (accessView.filter === 'all' || (accessView.filter === 'on' ? r.needs_access : accessView.filter === 'noemail' ? (r.employed && !r.email) : !r.needs_access)) &&
-      (!q || [r.name_en, r.name_ko, r.email, r.team, r.title_en, r.title_ko].join(' ').toLowerCase().includes(q)));
-    let team = null; let html = '';
+      (!q || [r.name_en, r.name_ko, r.email, r.team, deptName(r.department_id), rankName(r.rank_id), r.title_en, r.title_ko].join(' ').toLowerCase().includes(q)));
+    let team; let html = '';
     for (const r of list) {
-      if (r.team !== team) { team = r.team; html += `<tr class="team"><td colspan="6">${esc(team || '—')}</td></tr>`; }
+      if ((r.department_id || '') !== team) { team = r.department_id || ''; html += `<tr class="team"><td colspan="6">${esc(deptName(r.department_id) || r.team || t('noDept'))}</td></tr>`; }
       const [cls, label] = statusOf(r);
       const self = (r.email && r.email.toLowerCase() === state.user.email.toLowerCase()) || locked(r);
       html += `<tr class="${r.employed ? '' : 'off'}" data-row="${r.id}">
         <td class="nm">${esc(pick(r.name_ko, r.name_en))}<small>${esc(lang === 'ko' ? r.name_en : (r.name_ko || ''))}</small>
           ${r.notes ? `<span class="note">${esc(r.notes)}</span>` : ''}
           ${locked(r) ? '' : `<button type="button" class="linkbtn redit" data-edit="${r.id}" aria-expanded="${accessView.editing === r.id}">${esc(t('rEdit'))}</button>`}</td>
-        <td>${esc(pick(r.title_ko, r.title_en))}</td>
+        <td>${esc([...new Set([rankName(r.rank_id), pick(r.title_ko, r.title_en)].filter(Boolean))].join(' · '))}</td>
         <td class="keep"><span class="mlbl">${esc(t('email'))}</span><input type="email" data-f="email" data-id="${r.id}" value="${esc(r.email || '')}" placeholder="name@company.com" aria-label="${esc(t('email'))}" ${self ? 'disabled' : ''}></td>
         <td class="keep inl"><label class="mlbl" for="na-${r.id}">${esc(t('rAccessLbl'))}</label><input type="checkbox" id="na-${r.id}" data-f="needs_access" data-id="${r.id}" ${r.needs_access ? 'checked' : ''} ${!r.employed || self ? 'disabled' : ''} aria-label="${esc(t('needsAccess'))}"></td>
         <td class="keep inl">${roleSel(r.id, r.access_role, self || !r.employed)}</td>
@@ -1317,15 +1347,14 @@ async function renderAccess() {
         <thead><tr><th scope="col">${esc(t('name'))}</th><th scope="col">${esc(t('title'))}</th><th scope="col">${esc(t('email'))}</th>
           <th scope="col">${esc(t('needsAccess'))}</th><th scope="col">${esc(t('role'))}</th><th scope="col">${esc(t('status'))}</th></tr></thead>
         <tbody id="rows">${rows()}</tbody></table></div>
-      <p class="empty" style="font-size:13px">${esc(t('roleHelp'))}</p>
+      <p class="empty" style="font-size:13px">${esc(t('roleHelp'))} ${esc(t('structHint'))}</p>
       <form class="addrow" id="add">
         <div class="field" style="margin:0"><label for="a1">${esc(t('name'))} (EN)</label><input id="a1" type="text" required></div>
         <div class="field" style="margin:0"><label for="a2">${esc(t('name'))} (KO)</label><input id="a2" type="text"></div>
-        <div class="field" style="margin:0"><label for="a3">${esc(t('team'))}</label><input id="a3" type="text" list="teams"></div>
+        <div class="field" style="margin:0"><label for="a3">${esc(t('dept'))}</label>${pickSel('department_id', 'a3', depts || [], null, t('noDept'))}</div>
         <div class="field" style="margin:0"><label for="a4">${esc(t('title'))}</label><input id="a4" type="text"></div>
         <div class="field" style="margin:0"><label for="a5">${esc(t('email'))}</label><input id="a5" type="email"></div>
         <button class="btn" type="submit">${esc(t('add'))}</button>
-        <datalist id="teams">${[...new Set(roster.map((r) => r.team).filter(Boolean))].map((x) => `<option value="${esc(x)}">`).join('')}</datalist>
       </form>
     </section>
     ${extra.length ? `<section class="panel"><header><h2>${esc(t('notOnRoster'))}</h2></header>
@@ -1342,13 +1371,13 @@ async function renderAccess() {
       ev.preventDefault();
       const id = f.dataset.form; const row = roster.find((r) => r.id === id); const fb = $('.fb', f);
       const val = (n) => (f.elements[n].value || '').trim() || null;
-      const patch = { name_en: val('name_en'), name_ko: val('name_ko'), team: val('team'), title_en: val('title_en'), title_ko: val('title_ko'), notes: val('notes') };
+      const patch = { name_en: val('name_en'), name_ko: val('name_ko'), department_id: val('department_id'), rank_id: val('rank_id'), started_on: val('started_on'), title_en: val('title_en'), title_ko: val('title_ko'), notes: val('notes') };
       if (!f.elements.employed.disabled) { patch.employed = f.elements.employed.checked; if (!patch.employed) patch.needs_access = false; }
       if (f.elements.sees_org_chart) patch.sees_org_chart = f.elements.sees_org_chart.checked;
       if (!patch.name_en) { fb.className = 'fb err'; fb.textContent = t('rNameEn'); return; }
       const { data, error } = await sb.from('roster').update(patch).eq('id', id).select().single();
       if (error) { fb.className = 'fb err'; fb.textContent = errText(error); return; }
-      Object.assign(row, data); accessView.editing = null;
+      Object.assign(row, data); roster.sort(byOrder); accessView.editing = null;
       const { data: ps } = await sb.from('profiles').select('user_id,email,name,role,status,requested_note,created_at').eq('org_id', state.orgId);
       byEmail.clear(); (ps || []).forEach((p) => byEmail.set(p.email.toLowerCase(), p));
       tbody.innerHTML = rows(); rebind();
@@ -1415,11 +1444,83 @@ async function renderAccess() {
   }));
   $('#add').addEventListener('submit', async (ev) => {
     ev.preventDefault();
-    const row = { org_id: state.orgId, name_en: $('#a1').value.trim(), name_ko: $('#a2').value.trim() || null, team: $('#a3').value.trim() || null,
+    const row = { org_id: state.orgId, name_en: $('#a1').value.trim(), name_ko: $('#a2').value.trim() || null, department_id: $('#a3').value || null,
       title_en: $('#a4').value.trim() || null, email: $('#a5').value.trim() || null, sort: 900, source: 'manual' };
     if (!row.name_en) return;
     const { error } = await sb.from('roster').insert(row);
     if (error) return toast(errText(error)); toast(t('saved')); renderAccess();
+  });
+}
+
+// ---------------------------------------------------------------- Departments & ranks (v1.14, admin and manager)
+async function renderStructure() {
+  if (!isManager()) { location.hash = '#/'; return; }
+  shell(t('structTitle'), `<h1>${esc(t('structTitle'))}</h1><p class="lede">${esc(t('structLede'))}</p><div id="st"><p class="empty">…</p></div>`);
+  const box = $('#st');
+  const [d, k, r] = await Promise.all([
+    sb.from('departments').select('id,name_en,name_ko,sort').eq('org_id', state.orgId).order('sort').order('name_en'),
+    sb.from('ranks').select('id,name_en,name_ko,sort').eq('org_id', state.orgId).order('sort').order('name_en'),
+    sb.from('roster').select('department_id,rank_id').eq('org_id', state.orgId),
+  ]);
+  if (d.error || k.error || r.error) { box.innerHTML = `<div class="msg err">${esc(t('errGeneric'))}</div>`; return; }
+  const lists = { departments: d.data || [], ranks: k.data || [] };
+  const used = { departments: new Map(), ranks: new Map() };
+  for (const x of r.data || []) {
+    if (x.department_id) used.departments.set(x.department_id, (used.departments.get(x.department_id) || 0) + 1);
+    if (x.rank_id) used.ranks.set(x.rank_id, (used.ranks.get(x.rank_id) || 0) + 1);
+  }
+  const panel = (tbl) => { const items = lists[tbl]; const u = used[tbl];
+    return `<section class="panel st" data-tbl="${tbl}">
+    <header><h2>${esc(t(tbl === 'departments' ? 'deptsH' : 'ranksH'))}</h2><span class="chip">${items.length}</span></header>
+    <ol class="st-list">${items.map((x, i) => `<li data-id="${x.id}">
+      <input type="text" data-k="name_ko" value="${esc(x.name_ko || '')}" placeholder="${esc(t('nameKoL'))}" aria-label="${esc(t('nameKoL'))}">
+      <input type="text" data-k="name_en" value="${esc(x.name_en)}" placeholder="${esc(t('nameEnL'))}" aria-label="${esc(t('nameEnL'))}">
+      <span class="chip" title="${esc(t('peopleN'))}">${u.get(x.id) || 0}</span>
+      <button type="button" class="linkbtn" data-mv="-1" ${i === 0 ? 'disabled' : ''} aria-label="${esc(t('moveUp'))}">↑</button>
+      <button type="button" class="linkbtn" data-mv="1" ${i === items.length - 1 ? 'disabled' : ''} aria-label="${esc(t('moveDown'))}">↓</button>
+      <button type="button" class="linkbtn danger" data-del ${u.get(x.id) ? `disabled title="${esc(t('inUse'))}"` : ''}>${esc(t('rRemove'))}</button>
+      <span class="fb" aria-live="polite"></span></li>`).join('') || `<li class="empty">${esc(t('stEmpty'))}</li>`}</ol>
+    <form class="addrow" data-add="${tbl}">
+      <div class="field" style="margin:0"><label for="${tbl}-ko">${esc(t('nameKoL'))}</label><input id="${tbl}-ko" name="name_ko" type="text"></div>
+      <div class="field" style="margin:0"><label for="${tbl}-en">${esc(t('nameEnL'))}</label><input id="${tbl}-en" name="name_en" type="text" required></div>
+      <button class="btn" type="submit">${esc(t(tbl === 'departments' ? 'addDept' : 'addRank'))}</button>
+    </form></section>`; };
+  box.innerHTML = panel('departments') + panel('ranks');
+
+  $$('section.st').forEach((sec) => {
+    const tbl = sec.dataset.tbl; const items = lists[tbl];
+    $$('li[data-id] input', sec).forEach((inp) => inp.addEventListener('change', async () => {
+      const li = inp.closest('li'); const fb = $('.fb', li); const v = inp.value.trim();
+      if (inp.dataset.k === 'name_en' && !v) { inp.value = items.find((x) => x.id === li.dataset.id).name_en; return; }
+      const { error } = await sb.from(tbl).update({ [inp.dataset.k]: v || null }).eq('id', li.dataset.id);
+      fb.className = error ? 'fb err' : 'fb saved'; fb.textContent = error ? errText(error) : t('saved');
+      if (!error) items.find((x) => x.id === li.dataset.id)[inp.dataset.k] = v || null;
+    }));
+    $$('li[data-id] [data-mv]', sec).forEach((b) => b.addEventListener('click', async () => {
+      const i = items.findIndex((x) => x.id === b.closest('li').dataset.id); const j = i + Number(b.dataset.mv);
+      if (j < 0 || j >= items.length) return;
+      const order = items.slice(); [order[i], order[j]] = [order[j], order[i]];
+      // Renumber in steps of 10 and save only the rows whose number changed.
+      const changes = order.map((x, n) => ({ x, sort: (n + 1) * 10 })).filter(({ x, sort }) => x.sort !== sort);
+      const res = await Promise.all(changes.map(({ x, sort }) => sb.from(tbl).update({ sort }).eq('id', x.id)));
+      const bad = res.find((q) => q.error); if (bad) return toast(errText(bad.error));
+      renderStructure();
+    }));
+    $$('li[data-id] [data-del]', sec).forEach((b) => b.addEventListener('click', async () => {
+      const x = items.find((y) => y.id === b.closest('li').dataset.id);
+      if (!confirm(t('delAsk', pick(x.name_ko, x.name_en)))) return;
+      const { error } = await sb.from(tbl).delete().eq('id', x.id);
+      if (error) return toast(errText(error));
+      toast(t('rRemoved')); renderStructure();
+    }));
+    $('form[data-add]', sec).addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const f = ev.target; const name_en = f.elements.name_en.value.trim(); if (!name_en) return;
+      const sort = (items.reduce((m, x) => Math.max(m, x.sort || 0), 0) || 0) + 10;
+      const { error } = await sb.from(tbl).insert({ org_id: state.orgId, name_en, name_ko: f.elements.name_ko.value.trim() || null, sort });
+      if (error) return toast(errText(error));
+      toast(t('saved')); renderStructure();
+    });
   });
 }
 
@@ -1634,6 +1735,7 @@ async function route() {
   if (page === 'war') return renderWar(arg);
   if (page === 'access') return renderAccess();
   if (page === 'org') return renderOrgChart();
+  if (page === 'structure') return renderStructure();
   if (page === 'contacts') return renderContacts(arg);
   if (page === 'submittals') return renderSubmittals(arg);
   if (['projects', 'proposals', 'warranties', 'questions', 'p'].includes(page)) return renderSoon();

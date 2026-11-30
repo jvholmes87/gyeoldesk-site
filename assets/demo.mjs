@@ -1,9 +1,9 @@
 // Demo company (gyeoldesk.com/?org=demo): the real app code with fictional data and no database.
-// Every request the Supabase client makes is answered here from assets/demo/data.json?v=bbe6f227.
+// Every request the Supabase client makes is answered here from assets/demo/data.json?v=d70c8c1f.
 // Reads work; anything that would save, send or sign in is refused with a "Demo" error.
 // Nothing here ever calls the real Supabase project.
 
-const DATA_URL = '/assets/demo/data.json?v=bbe6f227';
+const DATA_URL = '/assets/demo/data.json?v=d70c8c1f';
 const BASE_WAR = '2026-11-05';   // the live week the data was written for
 const DAY = 86400000;
 const realFetch = globalThis.fetch.bind(globalThis);
@@ -146,7 +146,15 @@ export async function demoFetch(input, init = {}) {
     if (fn === 'set_my_lang') return json(null, 204);
     // Org chart (v1.12): the demo visitor is an admin, so the chart shows contact details from the fictional roster.
     if (fn === 'org_chart_level') return json('full');
-    if (fn === 'org_chart') return json((await loadDb()).roster.filter((r) => r.employed).map((r) => ({ team: r.team, title_en: r.title_en, title_ko: r.title_ko, name_en: r.name_en, name_ko: r.name_ko, sort: r.sort ?? null, email: r.email ?? null, phone: r.phone ?? null })));
+    if (fn === 'org_chart') {
+      const D = await loadDb(); const dp = new Map((D.departments || []).map((d) => [d.id, d])); const rk = new Map((D.ranks || []).map((k) => [k.id, k]));
+      const rows = D.roster.filter((r) => r.employed).map((r) => { const d = dp.get(r.department_id) || {}; const k = rk.get(r.rank_id) || {};
+        return { team: d.name_en ?? r.team, title_en: r.title_en, title_ko: r.title_ko, name_en: r.name_en, name_ko: r.name_ko, sort: r.sort ?? null, email: r.email ?? null, phone: r.phone ?? null,
+          team_ko: d.name_ko ?? null, dept_sort: d.sort ?? null, rank_en: k.name_en ?? null, rank_ko: k.name_ko ?? null, rank_sort: k.sort ?? null }; });
+      const n = (x) => (x == null ? 1e9 : x);
+      rows.sort((a, b) => n(a.dept_sort) - n(b.dept_sort) || String(a.team).localeCompare(String(b.team)) || n(a.rank_sort) - n(b.rank_sort) || n(a.sort) - n(b.sort) || String(a.name_en).localeCompare(String(b.name_en)));
+      return json(rows);
+    }
     return refuse();
   }
   if (p.startsWith('/rest/v1/')) {

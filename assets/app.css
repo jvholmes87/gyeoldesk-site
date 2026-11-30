@@ -806,3 +806,18 @@ a.rec.empty-rec { color: var(--ink-3); }
 .oc-pos { color: var(--ink-3); font-size: 13px; }
 .oc-nm small { display: block; color: var(--ink-3); font-size: 12px; }
 .oc-ct { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
+
+/* Departments & ranks (v1.14) */
+.st-list { list-style: none; margin: 0; padding: 4px 0; counter-reset: st; }
+.st-list li { display: grid; grid-template-columns: 1.5em 1fr 1fr auto auto auto auto; gap: 6px 8px; align-items: center; padding: 8px 16px; border-top: 1px solid var(--line-2); }
+.st-list li:first-child { border-top: 0; }
+.st-list li[data-id]::before { counter-increment: st; content: counter(st); color: var(--ink-3); font-size: 13px; }
+.st-list li .fb { grid-column: 2 / -1; }
+.st-list li .fb:empty { display: none; }
+.st .addrow { grid-template-columns: 1fr 1fr auto; }
+@media (max-width: 640px) {
+  .st-list li { grid-template-columns: 1.5em auto auto auto 1fr; }
+  .st-list li input { grid-column: 2 / -1; }
+  .st-list li .chip { grid-column: 2; }
+  .st .addrow { grid-template-columns: 1fr; }
+}
