@@ -5,8 +5,9 @@
 import { createClient } from './vendor/supabase.mjs';
 import { photoGallery, bindPhotoErrors, loadDrivePhotos } from './war-photos.mjs?v=3416f371';
 import { requestPhoto } from './photo-request.mjs?v=9238a66e';
-import { demoFetch, demoAuth, demoPhoto, demoPhotoLinks, DEMO_TEXT } from './demo.mjs?v=f2c830f8';
-import { lockedFetch } from './preview-guard.mjs?v=db8b4d90';
+import { demoFetch, demoAuth, demoPhoto, demoPhotoLinks, DEMO_TEXT } from './demo.mjs?v=27dddf0c';
+import { ACCEPT as PHOTO_TYPES, checkInput as checkPhoto, toAvatarBlob, photoName } from './avatar.mjs?v=91571049';
+import { lockedFetch } from './preview-guard.mjs?v=be8ecbcf';
 import { summaryHtml, projectHtml, counts as subCounts, str as subStr, todayKst } from './submittals.mjs?v=7a5eeb18';
 
 const SUPABASE_URL = 'https://wltuwsplrkrsfthkthxc.supabase.co';
@@ -63,7 +64,12 @@ const T = {
     structMenu: '부서·직급', structTitle: '부서·직급', structLede: '조직도와 직원 명단에 나오는 부서 순서와 직급 순서를 정합니다. 직급은 높은 순서대로 놓으세요. 사람이 있는 부서나 직급은 삭제할 수 없습니다.',
     deptsH: '부서', ranksH: '직급 (높은 순)', nameKoL: '한글 이름', nameEnL: '영문 이름', addDept: '부서 추가', addRank: '직급 추가',
     moveUp: '위로', moveDown: '아래로', peopleN: '인원', inUse: '사람이 있어 삭제할 수 없습니다. 먼저 사람을 다른 부서나 직급으로 옮기세요.', dupName: '같은 이름이 이미 있습니다.',
-    delAsk: (n) => `${n}을(를) 삭제할까요?`, dept: '부서', rank: '직급', startedOn: '입사일 (같은 직급 안에서 순서를 정함)', noDept: '부서 없음', noRank: '직급 없음', stEmpty: '아직 없습니다.', structHint: '부서와 직급 목록은 ☰ 메뉴의 부서·직급에서 관리합니다.',
+    delAsk: (n) => `${n}을(를) 삭제할까요?`, dept: '부서', rank: '직급', startedOn: '입사일 (같은 직급 안에서 순서를 정함)', noDept: '부서 없음', noRank: '직급 없음', stEmpty: '아직 없습니다.',
+    meMenu: '내 프로필', meTitle: '내 프로필', meLede: '이름, 휴대폰 번호, 사진은 직접 바꿀 수 있습니다.', meDetails: '내 정보', meNotOnRoster: '아직 회사 직원 명단에 없습니다. 매니저에게 명단 추가를 요청하세요.',
+    meReadOnly: '부서·직급·직책·권한·이메일을 바꾸려면 매니저에게 요청하세요.', mobile: '휴대폰', photo: '사진', photoUpload: '사진 올리기', photoReplace: '사진 바꾸기', photoRemove: '사진 삭제',
+    photoHelp: '본인 사진만 올려 주세요. 정사각형으로 잘라 작게 저장합니다. 조직도를 볼 수 있는 사람에게 보입니다.', photoBusy: '사진 처리 중…', photoErrType: 'JPG, PNG, WebP 사진만 올릴 수 있습니다.',
+    photoErrBig: '사진이 너무 큽니다 (15MB 이하).', photoErrMake: '이 브라우저에서는 사진을 처리할 수 없습니다. 다른 브라우저로 해 보세요.', photoAsk: (n) => `${n}님의 사진을 삭제할까요?`, photoRemoved: '사진 삭제됨',
+    meErrName: '영문 이름을 입력하세요.', meErrPhone: '휴대폰 번호는 숫자, 공백, + ( ) - 만 쓸 수 있습니다.', structHint: '부서와 직급 목록은 ☰ 메뉴의 부서·직급에서 관리합니다.',
     roleAdmin: '관리자', roleManager: '매니저', roleExec: '임원', roleTeam: '팀원',
     stActive: '사용 중', stInvited: '초대됨', stNeedsEmail: '이메일 필요', stOff: '—', stDeparted: '퇴사', stDeclined: '비활성',
     sumAccess: '접근 허용', sumActive: '사용 중', sumNeedEmail: '이메일 없음', noEmailFilter: '이메일 없음', sumTotal: '명단 인원',
@@ -115,7 +121,12 @@ const T = {
     structMenu: 'Departments & ranks', structTitle: 'Departments & ranks', structLede: 'Sets the order of departments and ranks on the org chart and the staff list. Put ranks highest first. A department or rank with people in it cannot be removed.',
     deptsH: 'Departments', ranksH: 'Ranks (highest first)', nameKoL: 'Korean name', nameEnL: 'English name', addDept: 'Add department', addRank: 'Add rank',
     moveUp: 'Move up', moveDown: 'Move down', peopleN: 'People', inUse: 'People are still in it. Move them to another department or rank first.', dupName: 'That name already exists.',
-    delAsk: (n) => `Remove ${n}?`, dept: 'Department', rank: 'Rank', startedOn: 'Start date (orders people of the same rank)', noDept: 'No department', noRank: 'No rank', stEmpty: 'None yet.', structHint: 'Manage the department and rank lists under Departments & ranks in the ☰ menu.',
+    delAsk: (n) => `Remove ${n}?`, dept: 'Department', rank: 'Rank', startedOn: 'Start date (orders people of the same rank)', noDept: 'No department', noRank: 'No rank', stEmpty: 'None yet.',
+    meMenu: 'My profile', meTitle: 'My profile', meLede: 'You can change your own name, mobile number and photo.', meDetails: 'My details', meNotOnRoster: 'You are not on the company staff list yet. Ask a manager to add you.',
+    meReadOnly: 'To change your department, rank, title, role or email, ask a manager.', mobile: 'Mobile', photo: 'Photo', photoUpload: 'Upload a photo', photoReplace: 'Replace photo', photoRemove: 'Remove photo',
+    photoHelp: 'Upload a photo of yourself only. It is cropped square and saved small. People who can see the org chart see it.', photoBusy: 'Preparing the photo…', photoErrType: 'Only JPG, PNG or WebP photos.',
+    photoErrBig: 'That photo is too large (15 MB or less).', photoErrMake: 'This browser cannot prepare the photo. Try another browser.', photoAsk: (n) => `Remove the photo of ${n}?`, photoRemoved: 'Photo removed',
+    meErrName: 'Enter your English name.', meErrPhone: 'A mobile number can use digits, spaces, + ( ) - only.', structHint: 'Manage the department and rank lists under Departments & ranks in the ☰ menu.',
     roleAdmin: 'Admin', roleManager: 'Manager', roleExec: 'Executive', roleTeam: 'Member',
     stActive: 'Active', stInvited: 'Invited', stNeedsEmail: 'Needs email', stOff: '—', stDeparted: 'Departed', stDeclined: 'Deactivated',
     sumAccess: 'Have access', sumActive: 'Active', sumNeedEmail: 'No email yet', noEmailFilter: 'No email yet', sumTotal: 'On roster',
@@ -201,6 +212,9 @@ function errText(e) {
   if (/rate|too many|seconds/i.test(m)) return t('errRate');
   if (/expired|invalid|token/i.test(m)) return t('errCode');
   if (/own admin/i.test(m)) return m;
+  if (/English name is required/.test(m)) return t('meErrName');
+  if (/Mobile number can use/.test(m)) return t('meErrPhone');
+  if (/not on the company staff list/.test(m)) return t('meNotOnRoster');
   if (e?.code === '23503') return t('inUse');
   if (e?.code === '23505') return t('dupName');
   if (e?.code === 'DEMO') return t('demoBlocked');
@@ -222,7 +236,7 @@ function tenantSlug() {
 const PREVIEW = location.hostname.toLowerCase() === 'preview.' + ROOT_DOMAIN;
 const LIVE_HOST = location.hostname.endsWith(ROOT_DOMAIN) && !PREVIEW;
 const orgUrl = (slug) => (slug === 'demo' ? (LIVE_HOST ? `https://${ROOT_DOMAIN}/?org=demo` : '?org=demo') : LIVE_HOST ? `https://${slug}.${ROOT_DOMAIN}/` : `?org=${slug}`);
-// Preview lock (see preview-guard.mjs?v=db8b4d90): saving to live data is off until unlocked for this browser tab.
+// Preview lock (see preview-guard.mjs?v=be8ecbcf): saving to live data is off until unlocked for this browser tab.
 function onPreviewHost() { return location.hostname.toLowerCase() === 'preview.' + ROOT_DOMAIN; }
 function previewUnlocked() { try { return sessionStorage.getItem('gd.previewWrites') === 'on'; } catch { return false; } }
 function previewLocked() { return onPreviewHost() && !previewUnlocked(); }
@@ -352,6 +366,7 @@ function shell(crumb, inner) {
           <a href="#/submittals">${esc(subStr(lang, 'title'))}</a>
           <a href="#/contacts">${esc(t('contactsTitle'))}</a>
           ${['full', 'names'].includes(state.chartLevel) ? `<a href="#/org">${esc(t('orgMenu'))}</a>` : ''}
+          <a href="#/me">${esc(t('meMenu'))}</a>
           ${isManager() ? `<a href="#/access">${esc(t('teamMenu'))}</a><a href="#/structure">${esc(t('structMenu'))}</a>` : ''}
           <button type="button" class="menu-out" id="signout2">${esc(t('signOut'))}<small>${esc(state.user?.email || '')}</small></button>
         </nav></div>` : ''}
@@ -1192,6 +1207,20 @@ function guessMatch(p, r) {
   return !!n && ((r.name_ko && n.includes(norm(r.name_ko))) || (r.name_en && n.includes(norm(r.name_en))));
 }
 // Org chart (v1.12): the staff list by department, in rank order. Contact details only at the 'full' level.
+// Profile photos (v1.15): private files; the page asks for short-lived links to show them.
+async function photoUrls(paths) {
+  const list = [...new Set(paths.filter(Boolean))];
+  if (!list.length || DEMO) return new Map();
+  const { data } = await sb.storage.from('avatars').createSignedUrls(list, 3600);
+  return new Map((data || []).filter((x) => x.signedUrl).map((x) => [x.path, x.signedUrl]));
+}
+const initials = (r) => { const en = String(r.name_en || '').trim(); const ko = String(r.name_ko || '').trim();
+  if (lang === 'ko' && ko) return ko.slice(0, 1);
+  return en ? en.split(/[\s-]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') : ko.slice(0, 1); };
+const avatarHtml = (r, url, size = 'sm') => url
+  ? `<img class="av av-${size}" src="${esc(url)}" alt="" loading="lazy" decoding="async">`
+  : `<span class="av av-${size} av-none" aria-hidden="true">${esc(initials(r))}</span>`;
+
 async function renderOrgChart() {
   if (!['full', 'names'].includes(state.chartLevel)) { location.hash = '#/'; return; }
   const full = state.chartLevel === 'full';
@@ -1205,10 +1234,11 @@ async function renderOrgChart() {
     if (!byDept.has(k)) { byDept.set(k, []); depts.push(k); if (k) deptLabel.set(k, pick(r.team_ko, r.team)); }
     byDept.get(k).push(r);
   }
+  const urls = await photoUrls((data || []).map((r) => r.photo_path));
   const position = (r) => [...new Set([pick(r.rank_ko, r.rank_en), pick(r.title_ko, r.title_en)].filter(Boolean))].join(' · ');
-  const person = (r) => `<li><span class="oc-pos">${esc(position(r))}</span>
+  const person = (r) => `<li>${avatarHtml(r, urls.get(r.photo_path))}<div class="oc-who"><span class="oc-pos">${esc(position(r))}</span>
       <span class="oc-nm">${esc(pick(r.name_ko, r.name_en))}<small>${esc(lang === 'ko' ? (r.name_en || '') : (r.name_ko || ''))}</small></span>
-      ${full && (r.email || r.phone) ? `<span class="oc-ct">${r.email ? `<a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : ''}${r.phone ? `<a href="tel:${esc(r.phone.replace(/[^0-9+]/g, ''))}">${esc(r.phone)}</a>` : ''}</span>` : ''}</li>`;
+      ${full && (r.email || r.phone) ? `<span class="oc-ct">${r.email ? `<a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : ''}${r.phone ? `<a href="tel:${esc(r.phone.replace(/[^0-9+]/g, ''))}">${esc(r.phone)}</a>` : ''}</span>` : ''}</div></li>`;
   box.innerHTML = depts.length ? `<div class="oc">${depts.map((d) => `<section class="panel oc-dept"><header><h2>${esc(deptLabel.get(d) || d || t('orgNoTeam'))}</h2><span class="chip">${byDept.get(d).length}</span></header>
       <ul>${byDept.get(d).map(person).join('')}</ul></section>`).join('')}</div>` : `<p class="empty">${esc(t('noPeople'))}</p>`;
 }
@@ -1279,6 +1309,7 @@ async function renderAccess() {
       <div class="field"><label for="e5-${r.id}">${esc(t('rTitleKo'))}</label><input id="e5-${r.id}" name="title_ko" type="text" value="${esc(r.title_ko || '')}"></div>
       <div class="field wide"><label for="e6-${r.id}">${esc(t('rNotes'))}</label><input id="e6-${r.id}" name="notes" type="text" value="${esc(r.notes || '')}"></div>
       <label class="chk wide"><input type="checkbox" name="employed" ${r.employed ? 'checked' : ''} ${self ? 'disabled' : ''}> ${esc(t('rEmployed'))}</label>
+      ${r.photo_path ? `<div class="wide"><button type="button" class="linkbtn danger" data-rmphoto="${r.id}">${esc(t('photoRemove'))}</button></div>` : ''}
       ${r.access_role === 'team' ? `<label class="chk wide"><input type="checkbox" name="sees_org_chart" ${r.sees_org_chart ? 'checked' : ''}> ${esc(t('rOrgChart'))}</label>` : ''}
       ${self ? `<p class="note wide">${esc(t('rSelf'))}</p>` : ''}
       <div class="acts wide"><button class="btn small" type="submit">${esc(t('rSave'))}</button>
@@ -1383,6 +1414,15 @@ async function renderAccess() {
       tbody.innerHTML = rows(); rebind();
       const fb2 = $(`tr[data-row="${id}"] .fb`); if (fb2) { fb2.className = 'fb saved'; fb2.textContent = t('saved'); }
     }));
+    $$('[data-rmphoto]', tbody).forEach((b) => b.addEventListener('click', async () => {
+      const row = roster.find((r) => r.id === b.dataset.rmphoto);
+      if (!confirm(t('photoAsk', pick(row.name_ko, row.name_en)))) return;
+      const path = row.photo_path;
+      const { error } = await sb.rpc('clear_photo', { p_roster: row.id });
+      if (error) return toast(errText(error));
+      await sb.storage.from('avatars').remove([path]);
+      row.photo_path = null; toast(t('photoRemoved')); tbody.innerHTML = rows(); rebind();
+    }));
     $$('[data-remove]', tbody).forEach((b) => b.addEventListener('click', async () => {
       const id = b.dataset.remove; const row = roster.find((r) => r.id === id);
       if (!confirm(t('rRemoveAsk', pick(row.name_ko, row.name_en)))) return;
@@ -1423,6 +1463,7 @@ async function renderAccess() {
     }));
   };
   rebind();
+  clearLeftoverPhotos(roster);
   $('#needEmail').addEventListener('click', () => { accessView.filter = 'noemail'; $('#rf').value = 'noemail'; tbody.innerHTML = rows(); rebind(); $('#rf').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
   $('#rq').addEventListener('input', (e) => { accessView.q = e.target.value; tbody.innerHTML = rows(); rebind(); });
   $('#rf').addEventListener('change', (e) => { accessView.filter = e.target.value; tbody.innerHTML = rows(); rebind(); });
@@ -1449,6 +1490,78 @@ async function renderAccess() {
     if (!row.name_en) return;
     const { error } = await sb.from('roster').insert(row);
     if (error) return toast(errText(error)); toast(t('saved')); renderAccess();
+  });
+}
+
+// Files of people whose access ended stay in storage until removed through the Storage API (direct deletes are
+// blocked). When an admin or manager opens Users & access, remove any company photo no roster row points at.
+async function clearLeftoverPhotos(roster) {
+  if (DEMO || !state.orgId) return;
+  const { data, error } = await sb.storage.from('avatars').list(state.orgId, { limit: 1000 });
+  if (error || !data?.length) return;
+  const keep = new Set(roster.map((r) => r.photo_path).filter(Boolean));
+  const gone = data.map((f) => `${state.orgId}/${f.name}`).filter((p) => !keep.has(p));
+  if (gone.length) await sb.storage.from('avatars').remove(gone);
+}
+
+// ---------------------------------------------------------------- My profile (v1.15, everyone)
+async function renderProfile() {
+  shell(t('meTitle'), `<h1>${esc(t('meTitle'))}</h1><p class="lede">${esc(t('meLede'))}</p><div id="me"><p class="empty">…</p></div>`);
+  const box = $('#me');
+  const { data, error } = await sb.rpc('my_profile');
+  if (error) { box.innerHTML = `<div class="msg err">${esc(t('errGeneric'))}</div>`; return; }
+  const me = (data || [])[0];
+  if (!me) { box.innerHTML = `<div class="msg">${esc(t('meNotOnRoster'))}</div>`; return; }
+  const url = (await photoUrls([me.photo_path])).get(me.photo_path);
+  const ro = (label, v) => (v ? `<div><dt>${esc(label)}</dt><dd>${esc(v)}</dd></div>` : '');
+  box.innerHTML = `
+    <section class="panel me-photo"><header><h2>${esc(t('photo'))}</h2></header>
+      <div class="me-ph">${avatarHtml(me, url, 'lg')}
+        <div><div class="acts"><label class="btn small" for="ph-in">${esc(t(me.photo_path ? 'photoReplace' : 'photoUpload'))}</label>
+          <input id="ph-in" type="file" accept="${PHOTO_TYPES.join(',')}" class="vh">
+          ${me.photo_path ? `<button type="button" class="linkbtn danger" id="ph-rm">${esc(t('photoRemove'))}</button>` : ''}</div>
+          <p class="note">${esc(t('photoHelp'))}</p><span class="fb" id="ph-fb" aria-live="polite"></span></div></div>
+    </section>
+    <section class="panel"><header><h2>${esc(t('meDetails'))}</h2></header>
+      <form class="redit-form" id="me-f">
+        <div class="field"><label for="m1">${esc(t('rNameEn'))}</label><input id="m1" name="name_en" type="text" required maxlength="80" value="${esc(me.name_en || '')}"></div>
+        <div class="field"><label for="m2">${esc(t('rNameKo'))}</label><input id="m2" name="name_ko" type="text" maxlength="40" value="${esc(me.name_ko || '')}"></div>
+        <div class="field"><label for="m3">${esc(t('mobile'))}</label><input id="m3" name="phone" type="tel" inputmode="tel" maxlength="30" autocomplete="tel" value="${esc(me.phone || '')}"></div>
+        <div class="acts wide"><button class="btn small" type="submit">${esc(t('rSave'))}</button><span class="fb" aria-live="polite"></span></div>
+      </form>
+      <dl class="me-ro">${ro(t('email'), me.email)}${ro(t('dept'), pick(me.dept_ko, me.dept_en))}${ro(t('rank'), pick(me.rank_ko, me.rank_en))}${ro(t('title'), pick(me.title_ko, me.title_en))}${ro(t('role'), me.role ? roleLabel(me.role) : '')}</dl>
+      <p class="note" style="padding:0 16px 14px">${esc(t('meReadOnly'))}</p>
+    </section>`;
+
+  $('#me-f').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const f = ev.target; const fb = $('.fb', f);
+    const { error: e } = await sb.rpc('update_my_profile', { p_name_en: f.elements.name_en.value, p_name_ko: f.elements.name_ko.value, p_phone: f.elements.phone.value });
+    fb.className = e ? 'fb err' : 'fb saved'; fb.textContent = e ? errText(e) : t('saved');
+  });
+  const fb = $('#ph-fb');
+  const say = (k, err) => { fb.className = err ? 'fb err' : 'fb'; fb.textContent = typeof k === 'string' ? k : ''; };
+  $('#ph-in').addEventListener('change', async (ev) => {
+    const file = ev.target.files?.[0]; ev.target.value = '';
+    const bad = checkPhoto(file);
+    if (bad === 'none') return;
+    if (bad) return say(t(bad === 'type' ? 'photoErrType' : 'photoErrBig'), true);
+    say(t('photoBusy'));
+    let blob;
+    try { blob = await toAvatarBlob(file); } catch { return say(t('photoErrMake'), true); }
+    const path = photoName(state.orgId, me.id);
+    const up = await sb.storage.from('avatars').upload(path, blob, { upsert: true, contentType: 'image/webp', cacheControl: '60' });
+    if (up.error) return say(errText(up.error), true);
+    const { error: e } = await sb.rpc('set_my_photo', { p_path: path });
+    if (e) return say(errText(e), true);
+    toast(t('saved')); renderProfile();
+  });
+  $('#ph-rm')?.addEventListener('click', async () => {
+    if (!confirm(t('photoAsk', pick(me.name_ko, me.name_en)))) return;
+    const { error: e } = await sb.rpc('clear_my_photo');
+    if (e) return say(errText(e), true);
+    await sb.storage.from('avatars').remove([me.photo_path]);
+    toast(t('photoRemoved')); renderProfile();
   });
 }
 
@@ -1736,6 +1849,7 @@ async function route() {
   if (page === 'access') return renderAccess();
   if (page === 'org') return renderOrgChart();
   if (page === 'structure') return renderStructure();
+  if (page === 'me') return renderProfile();
   if (page === 'contacts') return renderContacts(arg);
   if (page === 'submittals') return renderSubmittals(arg);
   if (['projects', 'proposals', 'warranties', 'questions', 'p'].includes(page)) return renderSoon();

@@ -139,18 +139,25 @@ export async function demoFetch(input, init = {}) {
     if (p.endsWith('/logout')) return json(null, 204);
     return refuse();   // sign-in codes are never sent from the demo
   }
-  if (p.startsWith('/functions/v1/')) return refuse();
+  if (p.startsWith('/functions/v1/') || p.startsWith('/storage/v1/')) return refuse();
   if (p.startsWith('/rest/v1/rpc/')) {
     const fn = p.split('/').pop();
     if (fn === 'org_directory') return json((await loadDb()).orgs);
     if (fn === 'set_my_lang') return json(null, 204);
     // Org chart (v1.12): the demo visitor is an admin, so the chart shows contact details from the fictional roster.
     if (fn === 'org_chart_level') return json('full');
+    // My profile (v1.15): the demo visitor sees the demo company's admin; changes are refused like every write.
+    if (fn === 'my_profile') {
+      const D = await loadDb(); const r = D.roster.find((x) => x.id === 'ro1');
+      const d = (D.departments || []).find((x) => x.id === r.department_id) || {}; const k = (D.ranks || []).find((x) => x.id === r.rank_id) || {};
+      return json([{ id: r.id, name_en: r.name_en, name_ko: r.name_ko, phone: r.phone ?? null, email: r.email, title_en: r.title_en, title_ko: r.title_ko,
+        dept_en: d.name_en ?? null, dept_ko: d.name_ko ?? null, rank_en: k.name_en ?? null, rank_ko: k.name_ko ?? null, role: r.access_role, photo_path: null, photo_at: null }]);
+    }
     if (fn === 'org_chart') {
       const D = await loadDb(); const dp = new Map((D.departments || []).map((d) => [d.id, d])); const rk = new Map((D.ranks || []).map((k) => [k.id, k]));
       const rows = D.roster.filter((r) => r.employed).map((r) => { const d = dp.get(r.department_id) || {}; const k = rk.get(r.rank_id) || {};
         return { team: d.name_en ?? r.team, title_en: r.title_en, title_ko: r.title_ko, name_en: r.name_en, name_ko: r.name_ko, sort: r.sort ?? null, email: r.email ?? null, phone: r.phone ?? null,
-          team_ko: d.name_ko ?? null, dept_sort: d.sort ?? null, rank_en: k.name_en ?? null, rank_ko: k.name_ko ?? null, rank_sort: k.sort ?? null }; });
+          team_ko: d.name_ko ?? null, dept_sort: d.sort ?? null, rank_en: k.name_en ?? null, rank_ko: k.name_ko ?? null, rank_sort: k.sort ?? null, photo_path: null }; });
       const n = (x) => (x == null ? 1e9 : x);
       rows.sort((a, b) => n(a.dept_sort) - n(b.dept_sort) || String(a.team).localeCompare(String(b.team)) || n(a.rank_sort) - n(b.rank_sort) || n(a.sort) - n(b.sort) || String(a.name_en).localeCompare(String(b.name_en)));
       return json(rows);

@@ -42,3 +42,9 @@ test('org chart follows the department list and rank ladder (v1.14)', async () =
   const w = await demoFetch(`${SB}/rest/v1/departments`, { method: 'POST' });
   assert.equal(w.status, 400, 'department writes are refused in the demo');
 });
+test('My profile in the demo shows the demo admin and refuses photo uploads (v1.15)', async () => {
+  const [me] = await (await demoFetch(`${SB}/rest/v1/rpc/my_profile`, { method: 'POST' })).json();
+  assert.equal(me.id, 'ro1'); assert.equal(me.dept_ko, '공무팀'); assert.equal(me.photo_path, null);
+  for (const [path, method] of [['/storage/v1/object/avatars/x.webp', 'POST'], ['/rest/v1/rpc/update_my_profile', 'POST'], ['/rest/v1/rpc/set_my_photo', 'POST']])
+    assert.equal((await demoFetch(SB + path, { method })).status, 400, path);
+});
