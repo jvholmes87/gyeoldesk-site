@@ -5,7 +5,7 @@
 import { createClient } from './vendor/supabase.mjs';
 import { photoGallery, bindPhotoErrors, loadDrivePhotos } from './war-photos.mjs?v=3416f371';
 import { requestPhoto } from './photo-request.mjs?v=9238a66e';
-import { demoFetch, demoAuth, demoPhoto, demoPhotoLinks, DEMO_TEXT } from './demo.mjs?v=df0acc73';
+import { demoFetch, demoAuth, demoPhoto, demoPhotoLinks, DEMO_TEXT } from './demo.mjs?v=f2c830f8';
 import { lockedFetch } from './preview-guard.mjs?v=db8b4d90';
 import { summaryHtml, projectHtml, counts as subCounts, str as subStr, todayKst } from './submittals.mjs?v=7a5eeb18';
 
@@ -63,7 +63,7 @@ const T = {
     structMenu: '부서·직급', structTitle: '부서·직급', structLede: '조직도와 직원 명단에 나오는 부서 순서와 직급 순서를 정합니다. 직급은 높은 순서대로 놓으세요. 사람이 있는 부서나 직급은 삭제할 수 없습니다.',
     deptsH: '부서', ranksH: '직급 (높은 순)', nameKoL: '한글 이름', nameEnL: '영문 이름', addDept: '부서 추가', addRank: '직급 추가',
     moveUp: '위로', moveDown: '아래로', peopleN: '인원', inUse: '사람이 있어 삭제할 수 없습니다. 먼저 사람을 다른 부서나 직급으로 옮기세요.', dupName: '같은 이름이 이미 있습니다.',
-    delAsk: (n) => `${n}을(를) 삭제할까요?`, dept: '부서', rank: '직급', noDept: '부서 없음', noRank: '직급 없음', stEmpty: '아직 없습니다.', structHint: '부서와 직급 목록은 ☰ 메뉴의 부서·직급에서 관리합니다.',
+    delAsk: (n) => `${n}을(를) 삭제할까요?`, dept: '부서', rank: '직급', startedOn: '입사일 (같은 직급 안에서 순서를 정함)', noDept: '부서 없음', noRank: '직급 없음', stEmpty: '아직 없습니다.', structHint: '부서와 직급 목록은 ☰ 메뉴의 부서·직급에서 관리합니다.',
     roleAdmin: '관리자', roleManager: '매니저', roleExec: '임원', roleTeam: '팀원',
     stActive: '사용 중', stInvited: '초대됨', stNeedsEmail: '이메일 필요', stOff: '—', stDeparted: '퇴사', stDeclined: '비활성',
     sumAccess: '접근 허용', sumActive: '사용 중', sumNeedEmail: '이메일 없음', noEmailFilter: '이메일 없음', sumTotal: '명단 인원',
@@ -115,7 +115,7 @@ const T = {
     structMenu: 'Departments & ranks', structTitle: 'Departments & ranks', structLede: 'Sets the order of departments and ranks on the org chart and the staff list. Put ranks highest first. A department or rank with people in it cannot be removed.',
     deptsH: 'Departments', ranksH: 'Ranks (highest first)', nameKoL: 'Korean name', nameEnL: 'English name', addDept: 'Add department', addRank: 'Add rank',
     moveUp: 'Move up', moveDown: 'Move down', peopleN: 'People', inUse: 'People are still in it. Move them to another department or rank first.', dupName: 'That name already exists.',
-    delAsk: (n) => `Remove ${n}?`, dept: 'Department', rank: 'Rank', noDept: 'No department', noRank: 'No rank', stEmpty: 'None yet.', structHint: 'Manage the department and rank lists under Departments & ranks in the ☰ menu.',
+    delAsk: (n) => `Remove ${n}?`, dept: 'Department', rank: 'Rank', startedOn: 'Start date (orders people of the same rank)', noDept: 'No department', noRank: 'No rank', stEmpty: 'None yet.', structHint: 'Manage the department and rank lists under Departments & ranks in the ☰ menu.',
     roleAdmin: 'Admin', roleManager: 'Manager', roleExec: 'Executive', roleTeam: 'Member',
     stActive: 'Active', stInvited: 'Invited', stNeedsEmail: 'Needs email', stOff: '—', stDeparted: 'Departed', stDeclined: 'Deactivated',
     sumAccess: 'Have access', sumActive: 'Active', sumNeedEmail: 'No email yet', noEmailFilter: 'No email yet', sumTotal: 'On roster',
@@ -1228,8 +1228,14 @@ async function renderAccess() {
   const dIdx = new Map((depts || []).map((d) => [d.id, d])); const kIdx = new Map((ranks || []).map((k) => [k.id, k]));
   const deptName = (id) => { const d = dIdx.get(id); return d ? pick(d.name_ko, d.name_en) : ''; };
   const rankName = (id) => { const k = kIdx.get(id); return k ? pick(k.name_ko, k.name_en) : ''; };
-  const ordOf = (r) => [dIdx.get(r.department_id)?.sort ?? 1e9, kIdx.get(r.rank_id)?.sort ?? 1e9, r.sort ?? 1e9];
-  const byOrder = (a, b) => { const x = ordOf(a); const y = ordOf(b); return (x[0] - y[0]) || (x[1] - y[1]) || (x[2] - y[2]) || String(a.name_en || '').localeCompare(String(b.name_en || '')); };
+  // Same order as org_chart(): department (sort, name), rank, seniority (start date, else date entered), sort, name.
+  const senior = (r) => r.started_on || String(r.created_at || '').slice(0, 10);
+  const byOrder = (a, b) => {
+    const da = dIdx.get(a.department_id); const db = dIdx.get(b.department_id);
+    return ((da?.sort ?? 1e9) - (db?.sort ?? 1e9)) || String(da?.name_en ?? '\uffff').localeCompare(String(db?.name_en ?? '\uffff'))
+      || ((kIdx.get(a.rank_id)?.sort ?? 1e9) - (kIdx.get(b.rank_id)?.sort ?? 1e9)) || senior(a).localeCompare(senior(b))
+      || ((a.sort ?? 1e9) - (b.sort ?? 1e9)) || String(a.name_en || '').localeCompare(String(b.name_en || ''));
+  };
   roster.sort(byOrder);
   const pickSel = (name, id, list, val, none) => `<select id="${id}" name="${name}"><option value="">${esc(none)}</option>
       ${list.map((x) => `<option value="${x.id}" ${val === x.id ? 'selected' : ''}>${esc(pick(x.name_ko, x.name_en))}</option>`).join('')}</select>`;
@@ -1268,6 +1274,7 @@ async function renderAccess() {
       <div class="field"><label for="e2-${r.id}">${esc(t('rNameKo'))}</label><input id="e2-${r.id}" name="name_ko" type="text" value="${esc(r.name_ko || '')}"></div>
       <div class="field"><label for="e3-${r.id}">${esc(t('dept'))}</label>${pickSel('department_id', `e3-${r.id}`, depts || [], r.department_id, t('noDept'))}</div>
       <div class="field"><label for="e7-${r.id}">${esc(t('rank'))}</label>${pickSel('rank_id', `e7-${r.id}`, ranks || [], r.rank_id, t('noRank'))}</div>
+      <div class="field"><label for="e8-${r.id}">${esc(t('startedOn'))}</label><input id="e8-${r.id}" name="started_on" type="date" value="${esc(r.started_on || '')}"></div>
       <div class="field"><label for="e4-${r.id}">${esc(t('rTitleEn'))}</label><input id="e4-${r.id}" name="title_en" type="text" value="${esc(r.title_en || '')}"></div>
       <div class="field"><label for="e5-${r.id}">${esc(t('rTitleKo'))}</label><input id="e5-${r.id}" name="title_ko" type="text" value="${esc(r.title_ko || '')}"></div>
       <div class="field wide"><label for="e6-${r.id}">${esc(t('rNotes'))}</label><input id="e6-${r.id}" name="notes" type="text" value="${esc(r.notes || '')}"></div>
@@ -1364,7 +1371,7 @@ async function renderAccess() {
       ev.preventDefault();
       const id = f.dataset.form; const row = roster.find((r) => r.id === id); const fb = $('.fb', f);
       const val = (n) => (f.elements[n].value || '').trim() || null;
-      const patch = { name_en: val('name_en'), name_ko: val('name_ko'), department_id: val('department_id'), rank_id: val('rank_id'), title_en: val('title_en'), title_ko: val('title_ko'), notes: val('notes') };
+      const patch = { name_en: val('name_en'), name_ko: val('name_ko'), department_id: val('department_id'), rank_id: val('rank_id'), started_on: val('started_on'), title_en: val('title_en'), title_ko: val('title_ko'), notes: val('notes') };
       if (!f.elements.employed.disabled) { patch.employed = f.elements.employed.checked; if (!patch.employed) patch.needs_access = false; }
       if (f.elements.sees_org_chart) patch.sees_org_chart = f.elements.sees_org_chart.checked;
       if (!patch.name_en) { fb.className = 'fb err'; fb.textContent = t('rNameEn'); return; }

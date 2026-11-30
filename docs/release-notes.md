@@ -14,6 +14,8 @@ Every entry records the feedback from real users that shaped it (standing rule, 
 **What changed**
 - New page **Departments & ranks** (부서·직급) in the ☰ menu for admins and managers: Korean and English names, move up or down, add, remove. A department or rank with people in it cannot be removed; the page shows how many people are in each.
 - Users & access: department and rank are dropdowns from those lists; the staff list is grouped by department and ordered by rank. Job title stays free text.
+- Inside a rank, people are ordered by start date (new field on the person's edit form); without one, by the date they were entered in the system (Jason, 30 NOV on PR #25).
+- Review fixes on PR #25 (Codex, Jason agreed): the migration no longer re-approves declined accounts or resets roles while filling in departments; departments with the same order number stay grouped.
 - Org chart: departments in the company's order with their Korean names on the Korean page; people in rank order; the position line shows rank and title.
 - Database migration 0024 (gyeoldesk PR #25) creates the lists from today's department names in today's order, so nothing moved. Ranks start empty.
 - Demo company: two departments and a four-step rank ladder.

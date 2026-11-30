@@ -152,7 +152,7 @@ export async function demoFetch(input, init = {}) {
         return { team: d.name_en ?? r.team, title_en: r.title_en, title_ko: r.title_ko, name_en: r.name_en, name_ko: r.name_ko, sort: r.sort ?? null, email: r.email ?? null, phone: r.phone ?? null,
           team_ko: d.name_ko ?? null, dept_sort: d.sort ?? null, rank_en: k.name_en ?? null, rank_ko: k.name_ko ?? null, rank_sort: k.sort ?? null }; });
       const n = (x) => (x == null ? 1e9 : x);
-      rows.sort((a, b) => n(a.dept_sort) - n(b.dept_sort) || n(a.rank_sort) - n(b.rank_sort) || n(a.sort) - n(b.sort) || String(a.name_en).localeCompare(String(b.name_en)));
+      rows.sort((a, b) => n(a.dept_sort) - n(b.dept_sort) || String(a.team).localeCompare(String(b.team)) || n(a.rank_sort) - n(b.rank_sort) || n(a.sort) - n(b.sort) || String(a.name_en).localeCompare(String(b.name_en)));
       return json(rows);
     }
     return refuse();
