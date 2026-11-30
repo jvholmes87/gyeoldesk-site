@@ -4,6 +4,21 @@ Versions follow the Forkline scheme: `vX.Y`. The full list (v1.0 MVP on 1 NOV th
 The 20 NOV preview-lock release (e3e40f7) was not given a number.
 Every entry records the feedback from real users that shaped it (standing rule, 3 NOV 2026).
 
+## v1.15: My profile and profile photos (30 NOV 2026)
+
+**Feedback behind it**
+- Jason, 30 NOV 14:52 KST: "there should be a Admins, Manager, and User Profile where you can update your personal info yourself and upload a profile pic."
+- Jason's answers, 30 NOV: people change their own name (Korean and English), mobile and photo; photos show to anyone who can see the org chart; department, rank, title, role and email stay with admins and managers. Plan approved on the desk 30 NOV 15:07 KST, including removing a person's photo when their access ends.
+
+**What changed**
+- New page **My profile** (내 프로필) in the ☰ menu for everyone signed in: name in English and Korean, mobile number, and a photo (upload, replace, remove). Department, rank, title, role and email show read-only with a note to ask a manager.
+- Photos: the browser crops to a centred square and saves a small WebP (512 px, under 300 KB) before upload. Files are private, one folder per company; only the person can upload their own. The org chart shows photos (initials when there is none) to anyone who can see it.
+- Users & access: admins and managers can remove anyone's photo from the edit form. When access ends (left the company, access unticked, email changed) the photo comes off the chart at once, and the file is removed the next time an admin or manager opens Users & access.
+- Database migration 0025 (gyeoldesk PR #26).
+- Demo company: My profile shows the demo admin; changes and uploads are refused like every demo write.
+
+**Metadata:** meta description, og:description, structured data, the "In use now" list and the GNC desk description (Korean and English) name personal profiles with photos. New page title: "My profile · <desk>".
+
 ## v1.14: Departments and rank ladder (30 NOV 2026)
 
 **Feedback behind it**

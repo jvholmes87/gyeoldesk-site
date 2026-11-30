@@ -801,11 +801,11 @@ a.rec.empty-rec { color: var(--ink-3); }
 .oc { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; align-items: start; }
 .oc-dept { margin-bottom: 0; }
 .oc-dept ul { list-style: none; margin: 0; padding: 4px 0; }
-.oc-dept li { display: grid; grid-template-columns: 92px 1fr; gap: 2px 10px; padding: 8px 16px; border-top: 1px solid var(--line-2); }
+.oc-dept li { display: grid; grid-template-columns: 40px 1fr; gap: 2px 12px; align-items: center; padding: 8px 16px; border-top: 1px solid var(--line-2); }
 .oc-dept li:first-child { border-top: 0; }
-.oc-pos { color: var(--ink-3); font-size: 13px; }
+.oc-pos { display: block; color: var(--ink-3); font-size: 13px; }
 .oc-nm small { display: block; color: var(--ink-3); font-size: 12px; }
-.oc-ct { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
+.oc-ct { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
 
 /* Departments & ranks (v1.14) */
 .st-list { list-style: none; margin: 0; padding: 4px 0; counter-reset: st; }
@@ -821,3 +821,19 @@ a.rec.empty-rec { color: var(--ink-3); }
   .st-list li .chip { grid-column: 2; }
   .st .addrow { grid-template-columns: 1fr; }
 }
+
+/* Profile photos and My profile (v1.15) */
+.av { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--line-2); color: var(--ink-2); font-size: 14px; font-weight: 600; flex: none; }
+.av-lg { width: 112px; height: 112px; font-size: 36px; }
+.av-none { user-select: none; }
+.oc-who { min-width: 0; }
+.me-ph { display: flex; gap: 20px; align-items: center; padding: 16px; flex-wrap: wrap; }
+.me-ph .acts { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.me-ph .note { margin: 8px 0 0; color: var(--ink-3); font-size: 13px; max-width: 46ch; }
+.me-ro { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 16px; margin: 0; padding: 4px 16px 12px; }
+.me-ro dt { color: var(--ink-3); font-size: 12px; }
+.me-ro dd { margin: 0; }
+.vh { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.me-ph .acts:has(#ph-in:focus-visible) label.btn { outline: 2px solid var(--ink); outline-offset: 2px; }
+#me-f { padding: 14px 16px; }
+@media (max-width: 640px) { #me-f { grid-template-columns: 1fr; } }

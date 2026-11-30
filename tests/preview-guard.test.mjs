@@ -37,3 +37,11 @@ test('department and rank changes are locked on preview (v1.14)', () => {
   for (const [u, m] of [[`${T}/departments`, 'POST'], [`${T}/departments?id=eq.x`, 'PATCH'], [`${T}/ranks?id=eq.x`, 'DELETE']]) assert.equal(isLiveWrite(u, m), true, `${m} ${u}`);
   assert.equal(isLiveWrite(`${T}/departments?select=*`, 'GET'), false);
 });
+test('My profile reads and photo links are allowed; profile and photo changes are locked (v1.15)', () => {
+  const S = 'https://wltuwsplrkrsfthkthxc.supabase.co';
+  assert.equal(isLiveWrite(`${S}/rest/v1/rpc/my_profile`, 'POST'), false);
+  assert.equal(isLiveWrite(`${S}/storage/v1/object/sign/avatars`, 'POST'), false);
+  for (const u of ['/rest/v1/rpc/update_my_profile', '/rest/v1/rpc/set_my_photo', '/rest/v1/rpc/clear_photo', '/storage/v1/object/avatars/o/r.webp', '/storage/v1/object/list/avatars'])
+    assert.equal(isLiveWrite(S + u, 'POST'), true, u);
+  assert.equal(isLiveWrite(`${S}/storage/v1/object/avatars`, 'DELETE'), true);
+});

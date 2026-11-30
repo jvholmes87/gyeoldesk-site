@@ -5,7 +5,7 @@
 // boundary (row-level security in the database is).
 
 // Database functions that only read, or only affect the signed-in person.
-export const ALLOWED_RPC = ['org_directory', 'set_my_lang', 'request_access', 'org_chart_level', 'org_chart'];
+export const ALLOWED_RPC = ['org_directory', 'set_my_lang', 'request_access', 'org_chart_level', 'org_chart', 'my_profile'];
 export const LOCKED_MESSAGE = 'Preview: saving to live data is locked. Unlock it in the yellow bar to test a save. / 미리보기: 실제 데이터 저장이 잠겨 있습니다. 노란 바에서 잠금을 해제한 뒤 시험하세요.';
 
 // True when a request would write live data or trigger an email.
@@ -17,6 +17,8 @@ export function isLiveWrite(url, method) {
   if (path.startsWith('/auth/v1/')) return false;
   const rpc = path.match(/^\/rest\/v1\/rpc\/([A-Za-z0-9_]+)/);
   if (rpc) return !ALLOWED_RPC.includes(rpc[1]);
+  // Short-lived links to view private photos (v1.15) only read.
+  if (path.startsWith('/storage/v1/object/sign/')) return false;
   return path.startsWith('/rest/v1/') || path.startsWith('/functions/v1/') || path.startsWith('/storage/v1/');
 }
 
