@@ -4,6 +4,25 @@ Versions follow the Forkline scheme: `vX.Y`. The full list (v1.0 MVP on 1 NOV th
 The 20 NOV preview-lock release (e3e40f7) was not given a number.
 Every entry records the feedback from real users that shaped it (standing rule, 3 NOV 2026).
 
+## v1.12: Manager access level (30 NOV 2026)
+
+**Feedback behind it**
+- Ok-Hee, 30 NOV 12:14 KST (KakaoTalk): she wanted to "register his email so that guy wouldn't keep asking you every time", but only an admin could add people.
+- Jason, 30 NOV 13:00 KST: "We should create a manager level so she can actually update the companies roster and grant access, update office staff, and invite staff."
+
+**What changed**
+- New role **Manager** (매니저) between Admin and Executive. A manager opens **Users & access** from the menu and can:
+  - add and edit staff on the roster, and send welcome emails;
+  - approve access requests from any email, as Member or Executive;
+  - end access for Members and Executives (untick, decline, remove).
+- A manager cannot give Admin or Manager, and cannot change an Admin or another Manager. Their rows show locked.
+- Managers see mobile numbers on Contacts. Internal WAR notes, the Final button and question tools stay Admin only.
+- Only an Admin makes someone a Manager, from Users & access (Role column).
+
+**Backend:** migration 0023 and the notify function (jvholmes87/gyeoldesk, branch feat/manager-role). The database enforces every rule above, not only the page.
+
+**Decisions (Jason, 30 NOV, chat):** team and exec only; end access except admins and managers; mobiles yes, internal notes no; any email (not every staff member has a GNC address).
+
 ## v1.11: Sign-in accepts the full 8-digit code (30 NOV 2026)
 
 **Feedback behind it:** Ok-Hee, 30 NOV 12:08 KST (KakaoTalk): "It says to enter 6 characters, but on the site, the email sent 8 characters." Auth logs 12:05-12:09 KST: three codes requested, three sign-ins refused as "expired or invalid", two code requests refused for coming too fast.
