@@ -42,11 +42,21 @@ Every Claude or Codex pull request names its run-log row on its first line: `age
 
 GitHub Actions (`.github/workflows/ci.yml`) runs `node tests/*.mjs`, `./stamp.sh --check` and a merge-marker check on every pull request and every push to main. It never deploys. A red check means do not merge.
 
+**UI tests (v1.16, Jason 1 DEC 2026: "Approve plan, A").** `.github/workflows/ui-tests.yml` runs on every push to any branch and every pull request, so a feature branch is checked before it goes to preview. It opens the demo company (`?org=demo`, made-up data, no backend) in Chromium at phone (390 px) and desktop (1280 px) width, in Korean and English, and fails on:
+- a script error on any page;
+- a page that does not finish loading;
+- a serious or critical accessibility problem (axe-core, WCAG 2.1 A and AA);
+- the My profile photo step (square WebP, 512 px, under 300 KB; non-photo files refused).
+
+Screenshots of every page and the accessibility report are kept with the run for 14 days (Actions → the run → Artifacts). Look at them before merging a preview PR. Run locally with `npm ci --ignore-scripts && npx playwright install chromium && npx playwright test` (or set `PW_CHROME_PATH` to an existing Chrome). A new page gets a line in `tests/e2e/pages.spec.mjs`.
+
+Test tools only: `@playwright/test` and `@axe-core/playwright` are pinned to exact versions in `package-lock.json`, installed with install scripts off, used only in CI, and never served by the site (the site has no build step and loads nothing from `node_modules`). The workflow has a read-only token and no secrets. Update them only in their own pull request, after reading the release notes. The static server the tests use (`tests/e2e/serve.mjs`) is our own code.
+
 ## Branch protection for main (Jason sets this on GitHub)
 
 Settings → Branches → Add branch protection rule, branch name pattern `main`:
 - **Require a pull request before merging**: on. Required approvals: **0**, because GitHub does not let an account approve its own pull request.
-- **Require status checks to pass before merging**: on, and select **Tests and stamp check** once CI has run at least once.
+- **Require status checks to pass before merging**: on, and select **Tests and stamp check** and **Pages, accessibility and photo step (demo company)** once each has run at least once.
 - **Allow force pushes**: off. **Allow deletions**: off.
 - Leave "Do not allow bypassing the above settings" off so the owner can still recover in an emergency.
 

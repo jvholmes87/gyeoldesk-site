@@ -1,0 +1,12 @@
+{
+  "name": "gyeoldesk-site-tests",
+  "private": true,
+  "description": "Test tools only (v1.16). Nothing here is loaded by gyeoldesk.com; the site has no build step and no runtime dependencies.",
+  "scripts": {
+    "test:ui": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.1"
+  }
+}

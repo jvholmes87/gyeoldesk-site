@@ -3,7 +3,7 @@
   --surface: #FFFFFF;
   --ink: #14243A;
   --ink-2: #4B5969;
-  --ink-3: #7A8796;
+  --ink-3: #5F6B78;   /* v1.16: was #7A8796 (3.35:1 on paper); now 4.98:1 on paper, 5.44:1 on white, WCAG AA */
   --line: #D8DEE5;
   --line-2: #E7EBEF;
   --blue: #2C5C8F;
@@ -837,3 +837,4 @@ a.rec.empty-rec { color: var(--ink-3); }
 .me-ph .acts:has(#ph-in:focus-visible) label.btn { outline: 2px solid var(--ink); outline-offset: 2px; }
 #me-f { padding: 14px 16px; }
 @media (max-width: 640px) { #me-f { grid-template-columns: 1fr; } }
+#me .note { color: var(--ink-3); font-size: 13px; }
