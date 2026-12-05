@@ -40,7 +40,7 @@ jobs:
           CI: 'true'
       - name: Keep screenshots and the accessibility report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ui-screens-${{ github.sha }}
           path: |
