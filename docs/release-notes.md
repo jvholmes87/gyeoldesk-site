@@ -4,6 +4,17 @@ Versions follow the Forkline scheme: `vX.Y`. The full list (v1.0 MVP on 1 NOV th
 The 20 NOV preview-lock release (e3e40f7) was not given a number.
 Every entry records the feedback from real users that shaped it (standing rule, 3 NOV 2026).
 
+## v1.16.1: WAR board Download JPG works again (10 DEC 2026)
+
+**Feedback behind it**
+- Jason, 10 DEC 17:17 KST: "Could not make the JPG. Try again, or use Print / PDF."
+
+**What changed**
+- Cause: the JPG step downloads three Pretendard font files to draw the sheet. Their GitHub address on the CDN started returning 404 (the font project moved the files), so every JPG failed. The page fonts were not affected (their style sheet follows the move).
+- The JPG now takes the same files from the versioned npm package (`pretendard@1.3.9`). Checked on gyeoldesk.com's demo board: with the new address the JPG is made (772 KB).
+- New UI test: clicks Download JPG on the demo WAR board at phone and desktop width and fails if no JPG is made.
+- Metadata: no change (no new page or feature).
+
 ## v1.16: UI test gate in CI; muted text readable (1 DEC 2026)
 
 **Feedback behind it**
