@@ -788,7 +788,9 @@ async function printBoard() {
 // JPG of the same sheet, 3x scale (about 3,180 px wide): sharp on phones and easy to share on KakaoTalk.
 // The image is drawn from an SVG snapshot, which cannot read the CDN font stylesheets, so the three
 // static Pretendard weights the sheet uses are fetched once and passed in as embedded fonts.
-const PRINT_FONT_BASE = 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/woff2/';
+// v1.16.1: the GitHub path for these files started returning 404 (the Pretendard repo moved them), so the JPG failed.
+// The versioned npm package holds the same files at a fixed address.
+const PRINT_FONT_BASE = 'https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/woff2/';
 let printFontCss = null;
 async function printFontCssText() {
   if (printFontCss) return printFontCss;
